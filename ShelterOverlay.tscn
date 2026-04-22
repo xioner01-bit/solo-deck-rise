@@ -1,0 +1,186 @@
+[gd_scene format=3]
+
+[node name="ShelterLayer" type="CanvasLayer"]
+visible = false
+
+[node name="ShelterBackground" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.0823529, 0.101961, 0.0823529, 1)
+
+[node name="HeaderPanel" type="Panel" parent="."]
+anchor_right = 1.0
+offset_left = 18.0
+offset_top = 18.0
+offset_right = -18.0
+offset_bottom = 180.0
+
+[node name="ShelterTitleLabel" type="Label" parent="HeaderPanel"]
+offset_left = 26.0
+offset_top = 22.0
+offset_right = 430.0
+offset_bottom = 72.0
+theme_override_font_sizes/font_size = 34
+text = "Убежище Хранителя"
+
+[node name="MemoryLabel" type="Label" parent="HeaderPanel"]
+offset_left = 26.0
+offset_top = 86.0
+offset_right = 360.0
+offset_bottom = 122.0
+theme_override_font_sizes/font_size = 22
+text = "Память: 0"
+
+[node name="ProgressLabel" type="Label" parent="HeaderPanel"]
+anchor_left = 0.33
+anchor_right = 0.8
+offset_left = 0.0
+offset_top = 28.0
+offset_right = 0.0
+offset_bottom = 126.0
+theme_override_font_sizes/font_size = 20
+text = "Забеги: 0\nЗалы очищены: 0"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="TitleMenuButton" type="Button" parent="HeaderPanel"]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -230.0
+offset_top = 36.0
+offset_right = -26.0
+offset_bottom = 116.0
+theme_override_font_sizes/font_size = 24
+text = "К титулу"
+
+[node name="TowerPanel" type="Panel" parent="."]
+anchor_right = 0.333
+offset_left = 24.0
+offset_top = 220.0
+offset_right = -12.0
+offset_bottom = 920.0
+
+[node name="TowerTitleLabel" type="Label" parent="TowerPanel"]
+offset_left = 26.0
+offset_top = 24.0
+offset_right = 320.0
+offset_bottom = 64.0
+theme_override_font_sizes/font_size = 28
+text = "Вход в Башню"
+
+[node name="TowerDescriptionLabel" type="Label" parent="TowerPanel"]
+offset_left = 26.0
+offset_top = 92.0
+offset_right = 320.0
+offset_bottom = 270.0
+theme_override_font_sizes/font_size = 18
+autowrap_mode = 2
+text = "Главный выход в Палаты Колоды. Отсюда начинается новый подъём по залам и испытаниям."
+
+[node name="TowerButton" type="Button" parent="TowerPanel"]
+offset_left = 26.0
+offset_top = 520.0
+offset_right = 320.0
+offset_bottom = 610.0
+theme_override_font_sizes/font_size = 26
+text = "Начать подъём"
+
+[node name="CabinetPanel" type="Panel" parent="."]
+anchor_left = 0.333
+anchor_right = 0.666
+offset_left = 12.0
+offset_top = 220.0
+offset_right = -12.0
+offset_bottom = 920.0
+
+[node name="CabinetTitleLabel" type="Label" parent="CabinetPanel"]
+offset_left = 26.0
+offset_top = 24.0
+offset_right = 320.0
+offset_bottom = 64.0
+theme_override_font_sizes/font_size = 28
+text = "Шкаф Реликвий"
+
+[node name="CabinetDescriptionLabel" type="Label" parent="CabinetPanel"]
+offset_left = 26.0
+offset_top = 92.0
+offset_right = 320.0
+offset_bottom = 340.0
+theme_override_font_sizes/font_size = 18
+autowrap_mode = 2
+text = "Схематичная зона инвентаря. Здесь позже появятся реликвии, косметика и трофеи прошлых подъёмов."
+
+[node name="InventoryButton" type="Button" parent="CabinetPanel"]
+offset_left = 26.0
+offset_top = 520.0
+offset_right = 320.0
+offset_bottom = 610.0
+theme_override_font_sizes/font_size = 24
+text = "Осмотреть шкаф"
+
+[node name="AltarPanel" type="Panel" parent="."]
+anchor_left = 0.666
+anchor_right = 1.0
+offset_left = 12.0
+offset_top = 220.0
+offset_right = -24.0
+offset_bottom = 920.0
+
+[node name="AltarTitleLabel" type="Label" parent="AltarPanel"]
+offset_left = 26.0
+offset_top = 24.0
+offset_right = 320.0
+offset_bottom = 64.0
+theme_override_font_sizes/font_size = 28
+text = "Алтарь Памяти"
+
+[node name="AltarDescriptionLabel" type="Label" parent="AltarPanel"]
+offset_left = 26.0
+offset_top = 92.0
+offset_right = 320.0
+offset_bottom = 200.0
+theme_override_font_sizes/font_size = 18
+autowrap_mode = 2
+text = "Постоянные улучшения Хранителя. Каждая покупка усиливает все будущие подъёмы."
+
+[node name="UpgradeButton1" type="Button" parent="AltarPanel"]
+offset_left = 26.0
+offset_top = 250.0
+offset_right = 320.0
+offset_bottom = 360.0
+alignment = 0
+text = "Апгрейд 1"
+
+[node name="UpgradeButton2" type="Button" parent="AltarPanel"]
+offset_left = 26.0
+offset_top = 390.0
+offset_right = 320.0
+offset_bottom = 500.0
+alignment = 0
+text = "Апгрейд 2"
+
+[node name="UpgradeButton3" type="Button" parent="AltarPanel"]
+offset_left = 26.0
+offset_top = 530.0
+offset_right = 320.0
+offset_bottom = 640.0
+alignment = 0
+text = "Апгрейд 3"
+
+[node name="InfoPanel" type="Panel" parent="."]
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = -330.0
+offset_right = -18.0
+offset_bottom = -18.0
+
+[node name="ShelterInfoLabel" type="Label" parent="InfoPanel"]
+offset_left = 22.0
+offset_top = 18.0
+offset_right = 1038.0
+offset_bottom = 276.0
+theme_override_font_sizes/font_size = 22
+autowrap_mode = 2
+text = "Убежище пока схематичное, но здесь уже можно тратить Память и уходить в новый подъём."

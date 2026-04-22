@@ -1,0 +1,130 @@
+[gd_scene format=3]
+
+[node name="HudLayer" type="CanvasLayer"]
+
+[node name="TopPanel" type="Panel" parent="."]
+anchor_right = 1.0
+offset_left = 12.0
+offset_top = 12.0
+offset_right = -12.0
+offset_bottom = 170.0
+
+[node name="StatusLabel" type="Label" parent="TopPanel"]
+offset_left = 18.0
+offset_top = 12.0
+offset_right = 360.0
+offset_bottom = 64.0
+text = "Status"
+
+[node name="StatsLabel" type="Label" parent="TopPanel"]
+anchor_left = 0.25
+anchor_right = 0.75
+offset_left = 0.0
+offset_top = 18.0
+offset_right = 0.0
+offset_bottom = 54.0
+horizontal_alignment = 1
+text = "Stats"
+
+[node name="ChargesLabel" type="Label" parent="TopPanel"]
+anchor_left = 0.62
+anchor_right = 1.0
+offset_left = 0.0
+offset_top = 18.0
+offset_right = -150.0
+offset_bottom = 54.0
+horizontal_alignment = 2
+text = "Charges"
+
+[node name="MenuButton" type="Button" parent="TopPanel"]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -130.0
+offset_top = 16.0
+offset_right = -18.0
+offset_bottom = 58.0
+text = "Меню"
+
+[node name="RoomLabel" type="Label" parent="TopPanel"]
+offset_left = 18.0
+offset_top = 66.0
+offset_right = 420.0
+offset_bottom = 146.0
+autowrap_mode = 2
+text = "Комната"
+
+[node name="ConsonanceLabel" type="Label" parent="TopPanel"]
+offset_left = 452.0
+offset_top = 64.0
+offset_right = 650.0
+offset_bottom = 88.0
+text = "Созвучие"
+
+[node name="ConsonanceBar" type="ProgressBar" parent="TopPanel"]
+anchor_left = 0.44
+anchor_right = 1.0
+offset_left = 0.0
+offset_top = 92.0
+offset_right = -18.0
+offset_bottom = 112.0
+max_value = 100.0
+show_percentage = false
+
+[node name="FogLabel" type="Label" parent="TopPanel"]
+offset_left = 452.0
+offset_top = 116.0
+offset_right = 650.0
+offset_bottom = 140.0
+text = "Туман"
+
+[node name="FogBar" type="ProgressBar" parent="TopPanel"]
+anchor_left = 0.44
+anchor_right = 1.0
+offset_left = 0.0
+offset_top = 144.0
+offset_right = -18.0
+offset_bottom = 164.0
+max_value = 100.0
+show_percentage = false
+
+[node name="BottomPanel" type="Panel" parent="."]
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = -142.0
+offset_right = -12.0
+offset_bottom = -12.0
+
+[node name="AbilityLabel" type="Label" parent="BottomPanel"]
+offset_left = 18.0
+offset_top = 10.0
+offset_right = 260.0
+offset_bottom = 34.0
+text = "Способности раунда"
+
+[node name="AbilityButton1" type="Button" parent="BottomPanel"]
+anchor_right = 0.333
+offset_left = 18.0
+offset_top = 44.0
+offset_right = -12.0
+offset_bottom = 116.0
+text = "Пустой слот"
+
+[node name="AbilityButton2" type="Button" parent="BottomPanel"]
+anchor_left = 0.333
+anchor_right = 0.666
+offset_left = 6.0
+offset_top = 44.0
+offset_right = -6.0
+offset_bottom = 116.0
+text = "Пустой слот"
+
+[node name="AbilityButton3" type="Button" parent="BottomPanel"]
+anchor_left = 0.666
+anchor_right = 1.0
+offset_left = 12.0
+offset_top = 44.0
+offset_right = -18.0
+offset_bottom = 116.0
+text = "Пустой слот"

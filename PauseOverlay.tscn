@@ -1,0 +1,72 @@
+[gd_scene format=3]
+
+[node name="PauseLayer" type="CanvasLayer"]
+visible = false
+
+[node name="PauseBackground" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.01, 0.03, 0.025, 0.86)
+
+[node name="PausePanel" type="Panel" parent="."]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -350.0
+offset_top = -400.0
+offset_right = 350.0
+offset_bottom = 400.0
+
+[node name="PauseTitleLabel" type="Label" parent="PausePanel"]
+offset_left = 40.0
+offset_top = 46.0
+offset_right = 660.0
+offset_bottom = 112.0
+theme_override_font_sizes/font_size = 36
+text = "Пауза"
+horizontal_alignment = 1
+
+[node name="PauseSummaryLabel" type="Label" parent="PausePanel"]
+offset_left = 62.0
+offset_top = 152.0
+offset_right = 638.0
+offset_bottom = 330.0
+theme_override_font_sizes/font_size = 22
+autowrap_mode = 2
+text = "Сводка комнаты"
+horizontal_alignment = 1
+
+[node name="PauseWarningLabel" type="Label" parent="PausePanel"]
+offset_left = 62.0
+offset_top = 348.0
+offset_right = 638.0
+offset_bottom = 448.0
+theme_override_font_sizes/font_size = 20
+autowrap_mode = 2
+text = "Предупреждение"
+horizontal_alignment = 1
+
+[node name="ResumeButton" type="Button" parent="PausePanel"]
+offset_left = 150.0
+offset_top = 506.0
+offset_right = 550.0
+offset_bottom = 590.0
+theme_override_font_sizes/font_size = 26
+text = "Продолжить"
+
+[node name="ShelterButton" type="Button" parent="PausePanel"]
+offset_left = 150.0
+offset_top = 612.0
+offset_right = 550.0
+offset_bottom = 696.0
+theme_override_font_sizes/font_size = 26
+text = "В убежище"
+
+[node name="QuitButton" type="Button" parent="PausePanel"]
+offset_left = 150.0
+offset_top = 718.0
+offset_right = 550.0
+offset_bottom = 802.0
+theme_override_font_sizes/font_size = 26
+text = "Выход из игры"

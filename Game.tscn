@@ -1,0 +1,142 @@
+[gd_scene format=3 uid="uid://dvwdcr6qqyvlp"]
+
+[ext_resource type="Script" path="res://Game.gd" id="1_game"]
+[ext_resource type="Script" path="res://Pile.gd" id="2_pile"]
+[ext_resource type="Script" path="res://DeckManager.gd" id="3_deck"]
+[ext_resource type="PackedScene" path="res://Card.tscn" id="4_card"]
+[ext_resource type="PackedScene" path="res://Hud.tscn" id="5_hud"]
+[ext_resource type="PackedScene" path="res://MainMenu.tscn" id="6_menu"]
+[ext_resource type="PackedScene" path="res://DraftOverlay.tscn" id="7_draft"]
+[ext_resource type="PackedScene" path="res://EndOverlay.tscn" id="8_end"]
+[ext_resource type="PackedScene" path="res://RewardOverlay.tscn" id="9_reward"]
+[ext_resource type="PackedScene" path="res://ShelterOverlay.tscn" id="10_shelter"]
+[ext_resource type="PackedScene" path="res://PauseOverlay.tscn" id="11_pause"]
+
+[node name="Node2D" type="Node2D"]
+script = ExtResource("1_game")
+
+[node name="Piles" type="Node2D" parent="."]
+
+[node name="Foundation_1" type="Node2D" parent="Piles"]
+position = Vector2(120, 240)
+script = ExtResource("2_pile")
+pile_type = 2
+
+[node name="Foundation_2" type="Node2D" parent="Piles"]
+position = Vector2(260, 240)
+script = ExtResource("2_pile")
+pile_type = 2
+
+[node name="Foundation_3" type="Node2D" parent="Piles"]
+position = Vector2(400, 240)
+script = ExtResource("2_pile")
+pile_type = 2
+
+[node name="Foundation_4" type="Node2D" parent="Piles"]
+position = Vector2(540, 240)
+script = ExtResource("2_pile")
+pile_type = 2
+
+[node name="Reserve" type="Node2D" parent="Piles"]
+position = Vector2(680, 240)
+script = ExtResource("2_pile")
+pile_type = 4
+
+[node name="Waste" type="Node2D" parent="Piles"]
+position = Vector2(800, 240)
+script = ExtResource("2_pile")
+pile_type = 1
+
+[node name="Stock" type="Node2D" parent="Piles"]
+position = Vector2(920, 240)
+script = ExtResource("2_pile")
+
+[node name="Tableau_1" type="Node2D" parent="Piles"]
+position = Vector2(120, 470)
+script = ExtResource("2_pile")
+pile_type = 3
+
+[node name="Tableau_2" type="Node2D" parent="Piles"]
+position = Vector2(250, 470)
+script = ExtResource("2_pile")
+pile_type = 3
+
+[node name="Tableau_3" type="Node2D" parent="Piles"]
+position = Vector2(380, 470)
+script = ExtResource("2_pile")
+pile_type = 3
+
+[node name="Tableau_4" type="Node2D" parent="Piles"]
+position = Vector2(510, 470)
+script = ExtResource("2_pile")
+pile_type = 3
+
+[node name="Tableau_5" type="Node2D" parent="Piles"]
+position = Vector2(640, 470)
+script = ExtResource("2_pile")
+pile_type = 3
+
+[node name="Tableau_6" type="Node2D" parent="Piles"]
+position = Vector2(770, 470)
+script = ExtResource("2_pile")
+pile_type = 3
+
+[node name="Tableau_7" type="Node2D" parent="Piles"]
+position = Vector2(900, 470)
+script = ExtResource("2_pile")
+pile_type = 3
+
+[node name="RemovedZone" type="Node2D" parent="."]
+position = Vector2(-500, -500)
+
+[node name="HudLayer" parent="." instance=ExtResource("5_hud")]
+
+[node name="DeckManager" type="Node" parent="." node_paths=PackedStringArray("piles_node", "removed_zone_path", "status_label_path", "stats_label_path", "charges_label_path", "room_label_path", "consonance_label_path", "fog_label_path", "consonance_bar_path", "fog_bar_path", "ability_button_1_path", "ability_button_2_path", "ability_button_3_path")]
+script = ExtResource("3_deck")
+card_scene = ExtResource("4_card")
+piles_node = NodePath("../Piles")
+removed_zone_path = NodePath("../RemovedZone")
+status_label_path = NodePath("../HudLayer/TopPanel/StatusLabel")
+stats_label_path = NodePath("../HudLayer/TopPanel/StatsLabel")
+charges_label_path = NodePath("../HudLayer/TopPanel/ChargesLabel")
+room_label_path = NodePath("../HudLayer/TopPanel/RoomLabel")
+consonance_label_path = NodePath("../HudLayer/TopPanel/ConsonanceLabel")
+fog_label_path = NodePath("../HudLayer/TopPanel/FogLabel")
+consonance_bar_path = NodePath("../HudLayer/TopPanel/ConsonanceBar")
+fog_bar_path = NodePath("../HudLayer/TopPanel/FogBar")
+ability_button_1_path = NodePath("../HudLayer/BottomPanel/AbilityButton1")
+ability_button_2_path = NodePath("../HudLayer/BottomPanel/AbilityButton2")
+ability_button_3_path = NodePath("../HudLayer/BottomPanel/AbilityButton3")
+
+[node name="MenuLayer" parent="." instance=ExtResource("6_menu")]
+
+[node name="ShelterLayer" parent="." instance=ExtResource("10_shelter")]
+
+[node name="DraftLayer" parent="." instance=ExtResource("7_draft")]
+
+[node name="EndLayer" parent="." instance=ExtResource("8_end")]
+
+[node name="RewardLayer" parent="." instance=ExtResource("9_reward")]
+
+[node name="PauseLayer" parent="." instance=ExtResource("11_pause")]
+
+[connection signal="pressed" from="MenuLayer/MenuPanel/StartButton" to="." method="_on_start_button_pressed"]
+[connection signal="pressed" from="MenuLayer/MenuPanel/ExitButton" to="." method="_on_exit_button_pressed"]
+[connection signal="pressed" from="ShelterLayer/HeaderPanel/TitleMenuButton" to="." method="_on_title_menu_button_pressed"]
+[connection signal="pressed" from="ShelterLayer/TowerPanel/TowerButton" to="." method="_on_tower_button_pressed"]
+[connection signal="pressed" from="ShelterLayer/CabinetPanel/InventoryButton" to="." method="_on_inventory_button_pressed"]
+[connection signal="pressed" from="ShelterLayer/AltarPanel/UpgradeButton1" to="." method="_on_upgrade_button_pressed" binds= [0]]
+[connection signal="pressed" from="ShelterLayer/AltarPanel/UpgradeButton2" to="." method="_on_upgrade_button_pressed" binds= [1]]
+[connection signal="pressed" from="ShelterLayer/AltarPanel/UpgradeButton3" to="." method="_on_upgrade_button_pressed" binds= [2]]
+[connection signal="pressed" from="DraftLayer/DraftPanel/DraftButton1" to="." method="_on_draft_button_pressed" binds= [0]]
+[connection signal="pressed" from="DraftLayer/DraftPanel/DraftButton2" to="." method="_on_draft_button_pressed" binds= [1]]
+[connection signal="pressed" from="DraftLayer/DraftPanel/DraftButton3" to="." method="_on_draft_button_pressed" binds= [2]]
+[connection signal="pressed" from="EndLayer/EndPanel/RetryButton" to="." method="_on_retry_button_pressed"]
+[connection signal="pressed" from="EndLayer/EndPanel/MenuButton" to="." method="_on_menu_button_pressed"]
+[connection signal="pressed" from="RewardLayer/RewardPanel/RewardButton1" to="." method="_on_reward_button_pressed" binds= [0]]
+[connection signal="pressed" from="RewardLayer/RewardPanel/RewardButton2" to="." method="_on_reward_button_pressed" binds= [1]]
+[connection signal="pressed" from="RewardLayer/RewardPanel/RewardButton3" to="." method="_on_reward_button_pressed" binds= [2]]
+[connection signal="pressed" from="HudLayer/TopPanel/MenuButton" to="." method="_on_hud_menu_button_pressed"]
+[connection signal="pressed" from="PauseLayer/PausePanel/ResumeButton" to="." method="_on_resume_button_pressed"]
+[connection signal="pressed" from="PauseLayer/PausePanel/ShelterButton" to="." method="_on_pause_shelter_button_pressed"]
+[connection signal="pressed" from="PauseLayer/PausePanel/QuitButton" to="." method="_on_pause_quit_button_pressed"]

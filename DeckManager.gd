@@ -1,0 +1,1307 @@
+extends Node
+class_name DeckManager
+
+signal round_won(summary)
+signal round_lost(summary)
+
+const DEFAULT_DRAW_COUNT := 3
+const MAX_HISTORY := 64
+const RunState = preload("res://RunState.gd")
+const SolitaireRules = preload("res://SolitaireRules.gd")
+const RoomControllerScript = preload("res://RoomController.gd")
+
+@export var card_scene: PackedScene
+@export var piles_node: Node2D
+@export var removed_zone_path: NodePath
+@export var status_label_path: NodePath
+@export var stats_label_path: NodePath
+@export var charges_label_path: NodePath
+@export var room_label_path: NodePath
+@export var consonance_label_path: NodePath
+@export var fog_label_path: NodePath
+@export var consonance_bar_path: NodePath
+@export var fog_bar_path: NodePath
+@export var ability_button_1_path: NodePath
+@export var ability_button_2_path: NodePath
+@export var ability_button_3_path: NodePath
+
+var deck: Array[Card] = []
+var tableau_piles: Array[Pile] = []
+var foundation_piles: Array[Pile] = []
+var all_piles: Array[Pile] = []
+
+var stock_pile: Pile
+var waste_pile: Pile
+var reserve_pile: Pile
+
+var dragged_cards: Array[Card] = []
+var drag_origin_pile: Pile
+var drag_offsets: Array[Vector2] = []
+var drag_mouse_offset := Vector2.ZERO
+var pending_drag_snapshot: Dictionary = {}
+var pending_target_ability_id := ""
+var target_mode_message := ""
+
+var run_state: RunState = RunState.new()
+var rules: SolitaireRules = SolitaireRules.new()
+var room_controller = RoomControllerScript.new()
+var history_stack: Array[Dictionary] = []
+var round_active := false
+var round_paused := false
+var last_reported_second := -1
+
+@onready var board_root: Node = get_parent()
+@onready var removed_zone: Node = get_node_or_null(removed_zone_path)
+
+var status_label: Label
+var stats_label: Label
+var charges_label: Label
+var room_label: Label
+var consonance_label: Label
+var fog_label: Label
+var consonance_bar: ProgressBar
+var fog_bar: ProgressBar
+var ability_buttons: Array[Button] = []
+
+
+func _ready() -> void:
+	randomize()
+	init_piles()
+	bind_ui_nodes()
+	connect_ui()
+	update_ui("Выберите способность перед стартом раунда.")
+
+
+func _process(delta: float) -> void:
+	if not round_active or round_paused:
+		return
+
+	run_state.elapsed_seconds += delta
+	var elapsed_whole_seconds := int(floor(run_state.elapsed_seconds))
+	if elapsed_whole_seconds != last_reported_second:
+		last_reported_second = elapsed_whole_seconds
+		update_ui()
+
+
+func _input(event: InputEvent) -> void:
+	if not round_active or round_paused:
+		return
+
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			handle_left_press(event.position, event.double_click)
+		else:
+			handle_left_release(event.position)
+
+	elif event is InputEventMouseMotion and not dragged_cards.is_empty():
+		update_drag(event.position)
+
+
+func generate_draft_choices() -> Array[String]:
+	var ids: Array[String] = []
+	for ability_id in RunState.ABILITY_DEFS.keys():
+		ids.append(String(ability_id))
+
+	ids.shuffle()
+	return ids.slice(0, min(3, ids.size()))
+
+
+func start_new_game(selected_ability_ids: Array[String], room_definition: Dictionary = {}, run_modifiers: Dictionary = {}) -> void:
+	bind_ui_nodes()
+	if ability_buttons.is_empty():
+		connect_ui()
+
+	run_state = RunState.new()
+	var resolved_abilities := selected_ability_ids.duplicate()
+	if resolved_abilities.is_empty():
+		resolved_abilities = generate_draft_choices()
+	run_state.reset_for_new_round(resolved_abilities, run_modifiers)
+	_start_room(room_definition)
+
+
+func start_next_room(room_definition: Dictionary) -> void:
+	bind_ui_nodes()
+	if ability_buttons.is_empty():
+		connect_ui()
+	_start_room(room_definition)
+
+
+func _start_room(room_definition: Dictionary = {}) -> void:
+	clear_existing_cards()
+	clear_all_highlights()
+	clear_drag_state()
+	history_stack.clear()
+	pending_drag_snapshot.clear()
+	pending_target_ability_id = ""
+	target_mode_message = ""
+	room_controller = RoomControllerScript.new()
+	room_controller.start_room(room_definition if not room_definition.is_empty() else RoomControllerScript.DEFAULT_ROOM)
+	deck.clear()
+	create_deck()
+	shuffle_deck()
+	deal_solitaire()
+	round_active = true
+	round_paused = false
+	last_reported_second = -1
+	_push_history()
+	update_ui("Раунд начался. Набери достаточно Созвучия и не переполни Туман.")
+
+
+func set_round_paused(paused: bool) -> void:
+	if round_paused == paused:
+		return
+
+	round_paused = paused
+	if paused:
+		clear_all_highlights()
+		clear_drag_state()
+		pending_target_ability_id = ""
+		target_mode_message = ""
+	update_ui("Пауза." if paused else "Возвращаемся к раскладу.")
+
+
+func get_current_room_data() -> Dictionary:
+	return {
+		"room_id": room_controller.room_id,
+		"room_type": room_controller.room_type,
+		"title": room_controller.room_title,
+		"description": room_controller.room_description
+	}
+
+
+func init_piles() -> void:
+	all_piles.clear()
+	tableau_piles.clear()
+	foundation_piles.clear()
+	stock_pile = null
+	waste_pile = null
+	reserve_pile = null
+
+	for child in piles_node.get_children():
+		if child is not Pile:
+			continue
+
+		var pile: Pile = child as Pile
+		all_piles.append(pile)
+
+		match pile.pile_type:
+			Pile.PileType.TABLEAU:
+				tableau_piles.append(pile)
+			Pile.PileType.FOUNDATION:
+				foundation_piles.append(pile)
+			Pile.PileType.STOCK:
+				stock_pile = pile
+			Pile.PileType.WASTE:
+				waste_pile = pile
+			Pile.PileType.RESERVE:
+				reserve_pile = pile
+
+
+func connect_ui() -> void:
+	bind_ui_nodes()
+	ability_buttons.clear()
+	var button_paths := [ability_button_1_path, ability_button_2_path, ability_button_3_path]
+	for i in range(button_paths.size()):
+		var button := get_node_or_null(button_paths[i]) as Button
+		if button == null:
+			continue
+
+		ability_buttons.append(button)
+		var callable := Callable(self, "_on_ability_button_pressed").bind(i)
+		if not button.pressed.is_connected(callable):
+			button.pressed.connect(callable)
+
+	if ability_buttons.is_empty():
+		var fallback_buttons := [
+			get_node_or_null("../HudLayer/BottomPanel/AbilityButton1"),
+			get_node_or_null("../HudLayer/BottomPanel/AbilityButton2"),
+			get_node_or_null("../HudLayer/BottomPanel/AbilityButton3")
+		]
+		for i in range(fallback_buttons.size()):
+			var fallback_button := fallback_buttons[i] as Button
+			if fallback_button == null:
+				continue
+			ability_buttons.append(fallback_button)
+			var fallback_callable := Callable(self, "_on_ability_button_pressed").bind(i)
+			if not fallback_button.pressed.is_connected(fallback_callable):
+				fallback_button.pressed.connect(fallback_callable)
+
+
+func bind_ui_nodes() -> void:
+	if removed_zone == null:
+		removed_zone = get_node_or_null(removed_zone_path)
+		if removed_zone == null:
+			removed_zone = get_node_or_null("../RemovedZone")
+
+	status_label = get_node_or_null(status_label_path)
+	stats_label = get_node_or_null(stats_label_path)
+	charges_label = get_node_or_null(charges_label_path)
+	room_label = get_node_or_null(room_label_path)
+	consonance_label = get_node_or_null(consonance_label_path)
+	fog_label = get_node_or_null(fog_label_path)
+	consonance_bar = get_node_or_null(consonance_bar_path)
+	fog_bar = get_node_or_null(fog_bar_path)
+
+	if status_label == null:
+		status_label = get_node_or_null("../HudLayer/TopPanel/StatusLabel")
+	if stats_label == null:
+		stats_label = get_node_or_null("../HudLayer/TopPanel/StatsLabel")
+	if charges_label == null:
+		charges_label = get_node_or_null("../HudLayer/TopPanel/ChargesLabel")
+	if room_label == null:
+		room_label = get_node_or_null("../HudLayer/TopPanel/RoomLabel")
+	if consonance_label == null:
+		consonance_label = get_node_or_null("../HudLayer/TopPanel/ConsonanceLabel")
+	if fog_label == null:
+		fog_label = get_node_or_null("../HudLayer/TopPanel/FogLabel")
+	if consonance_bar == null:
+		consonance_bar = get_node_or_null("../HudLayer/TopPanel/ConsonanceBar")
+	if fog_bar == null:
+		fog_bar = get_node_or_null("../HudLayer/TopPanel/FogBar")
+
+
+func clear_existing_cards() -> void:
+	for pile in all_piles:
+		var cards_to_remove: Array[Card] = pile.cards.duplicate()
+		pile.cards.clear()
+		for card in cards_to_remove:
+			if is_instance_valid(card):
+				card.queue_free()
+		pile.update_layout()
+
+	if removed_zone != null:
+		for child in removed_zone.get_children():
+			if child is Card:
+				child.queue_free()
+
+
+func create_deck() -> void:
+	var suits := ["hearts", "diamonds", "clubs", "spades"]
+
+	for suit in suits:
+		for rank in range(1, 14):
+			var card := card_scene.instantiate() as Card
+			card.setup(suit, rank)
+			deck.append(card)
+
+
+func shuffle_deck() -> void:
+	for i in range(deck.size() - 1, 0, -1):
+		var j := randi() % (i + 1)
+		var temp := deck[i]
+		deck[i] = deck[j]
+		deck[j] = temp
+
+
+func deal_solitaire() -> void:
+	for i in range(tableau_piles.size()):
+		var pile: Pile = tableau_piles[i]
+		for j in range(i + 1):
+			var card: Card = deck.pop_back()
+			pile.add_card(card)
+			card.set_face_up(j == i)
+
+	for card in deck:
+		stock_pile.add_card(card)
+		card.set_face_up(false)
+
+	deck.clear()
+
+
+func handle_left_press(mouse_pos: Vector2, is_double_click: bool) -> void:
+	if not dragged_cards.is_empty():
+		return
+
+	if pending_target_ability_id != "":
+		_handle_targeted_ability_click(mouse_pos)
+		return
+
+	if stock_pile != null and stock_pile.contains_global_point(mouse_pos):
+		draw_from_stock()
+		return
+
+	var clicked_card := find_top_card_at_point(mouse_pos)
+	if clicked_card == null:
+		return
+
+	var source_pile := clicked_card.get_parent() as Pile
+	if source_pile == null:
+		return
+
+	if is_double_click and try_auto_move_to_foundation(clicked_card, source_pile):
+		return
+
+	begin_drag(clicked_card, source_pile, mouse_pos)
+
+
+func handle_left_release(mouse_pos: Vector2) -> void:
+	if dragged_cards.is_empty():
+		return
+
+	var target_pile := find_pile_at_point(mouse_pos)
+	if target_pile != null and can_drop_on_pile(dragged_cards, target_pile):
+		commit_drag(target_pile)
+	else:
+		cancel_drag()
+
+
+func begin_drag(card: Card, source_pile: Pile, mouse_pos: Vector2) -> void:
+	var moving_cards := get_movable_stack(card, source_pile)
+	if moving_cards.is_empty():
+		return
+
+	pending_drag_snapshot = create_snapshot()
+	dragged_cards = source_pile.extract_cards_from(card)
+	drag_origin_pile = source_pile
+	drag_offsets.clear()
+
+	var lead_global := dragged_cards[0].global_position
+	drag_mouse_offset = lead_global - mouse_pos
+
+	for moved_card in dragged_cards:
+		drag_offsets.append(moved_card.global_position - lead_global)
+		moved_card.reparent(board_root)
+		moved_card.z_index = 1000 + drag_offsets.size()
+
+	update_drag(mouse_pos)
+
+
+func update_drag(mouse_pos: Vector2) -> void:
+	if dragged_cards.is_empty():
+		return
+
+	var lead_position := mouse_pos + drag_mouse_offset
+	for i in range(dragged_cards.size()):
+		dragged_cards[i].global_position = lead_position + drag_offsets[i]
+
+	update_drag_highlight(mouse_pos)
+
+
+func commit_drag(target_pile: Pile) -> void:
+	_record_pending_drag_snapshot()
+
+	var moved_count := dragged_cards.size()
+	target_pile.add_cards(dragged_cards)
+	run_state.register_move(_score_for_move(target_pile))
+
+	var message := "Ход выполнен."
+	if target_pile.pile_type == Pile.PileType.FOUNDATION:
+		var foundation_result := run_state.register_foundation_cards(moved_count)
+		var room_result: Dictionary = room_controller.register_foundation_cards(moved_count)
+		message = "Foundation +%d очков, +%d золота, +%d Созвучия, %s." % [
+			foundation_result["score_gained"],
+			foundation_result["gold_gained"],
+			room_result["consonance_gained"],
+			_format_fog_delta(int(room_result["fog_gained"]))
+		]
+		if foundation_result["new_charge"]:
+			message += " Получен новый заряд."
+	elif target_pile.pile_type == Pile.PileType.TABLEAU:
+		var tableau_result: Dictionary = room_controller.register_tableau_move()
+		if tableau_result["consonance_gained"] > 0:
+			message = "Узор укреплён: +%d Созвучия." % tableau_result["consonance_gained"]
+
+	var revealed := drag_origin_pile.reveal_top_card()
+	if revealed:
+		run_state.add_score(5)
+		var reveal_result: Dictionary = room_controller.register_hidden_reveal()
+		message += " Открыта новая карта, +%d Созвучия, %s." % [
+			reveal_result["consonance_gained"],
+			_format_fog_delta(int(reveal_result["fog_gained"]))
+		]
+
+	clear_all_highlights()
+	clear_drag_state()
+	check_for_room_completion()
+	check_for_loss()
+	update_ui(message)
+
+
+func cancel_drag() -> void:
+	drag_origin_pile.add_cards(dragged_cards)
+	update_ui("Ход недоступен.")
+	clear_all_highlights()
+	clear_drag_state()
+
+
+func clear_drag_state() -> void:
+	dragged_cards.clear()
+	drag_offsets.clear()
+	drag_origin_pile = null
+	pending_drag_snapshot.clear()
+
+
+func get_movable_stack(card: Card, source_pile: Pile) -> Array[Card]:
+	if not card.is_face_up:
+		return _empty_card_array()
+
+	match source_pile.pile_type:
+		Pile.PileType.TABLEAU:
+			var stack: Array[Card] = source_pile.cards.slice(source_pile.cards.find(card), source_pile.cards.size())
+			if rules.is_valid_tableau_sequence(stack):
+				return stack
+			return _empty_card_array()
+
+		Pile.PileType.WASTE, Pile.PileType.FOUNDATION, Pile.PileType.RESERVE:
+			if source_pile.is_top_card(card):
+				var single_card_stack: Array[Card] = []
+				single_card_stack.append(card)
+				return single_card_stack
+			return _empty_card_array()
+
+		_:
+			return _empty_card_array()
+
+
+func can_drop_on_pile(cards_to_move: Array[Card], target_pile: Pile) -> bool:
+	if cards_to_move.is_empty():
+		return false
+
+	if target_pile == drag_origin_pile:
+		return false
+
+	var lead_card := cards_to_move[0]
+	var target_top := target_pile.get_top_card()
+
+	match target_pile.pile_type:
+		Pile.PileType.TABLEAU:
+			return rules.can_place_on_tableau(lead_card, target_top)
+
+		Pile.PileType.FOUNDATION:
+			return cards_to_move.size() == 1 and rules.can_place_on_foundation(lead_card, target_top)
+
+		_:
+			return false
+
+
+func draw_from_stock() -> void:
+	if stock_pile.cards.is_empty():
+		if waste_pile.cards.is_empty():
+			update_ui("Stock пуст.")
+			return
+		_push_history()
+		reset_stock()
+		return
+
+	_push_history()
+
+	var draw_count := run_state.next_draw_count_override if run_state.next_draw_count_override > 0 else DEFAULT_DRAW_COUNT
+	run_state.next_draw_count_override = 0
+	draw_count = min(draw_count, stock_pile.cards.size())
+
+	var drawn_cards: Array[Card] = []
+	for i in range(draw_count):
+		var card: Card = stock_pile.cards.pop_back()
+		drawn_cards.append(card)
+
+	for card in drawn_cards:
+		card.set_face_up(true)
+		waste_pile.add_card(card)
+
+	stock_pile.update_layout()
+	run_state.register_move(-1)
+	var room_result: Dictionary = room_controller.register_stock_draw(draw_count)
+	check_for_loss()
+	update_ui("Открыто %d карты из stock. Туман +%d." % [draw_count, room_result["fog_gained"]])
+
+
+func reset_stock() -> void:
+	var cards_to_return: Array[Card] = waste_pile.cards.duplicate()
+	waste_pile.cards.clear()
+
+	for i in range(cards_to_return.size() - 1, -1, -1):
+		var card: Card = cards_to_return[i]
+		card.set_face_up(false)
+		stock_pile.add_card(card)
+
+	waste_pile.update_layout()
+	run_state.register_move(-15)
+	var room_result: Dictionary = room_controller.register_stock_recycle()
+	check_for_loss()
+	update_ui("Waste возвращён в stock. Туман +%d." % room_result["fog_gained"])
+
+
+func try_auto_move_to_foundation(card: Card, source_pile: Pile) -> bool:
+	var movable_cards := get_movable_stack(card, source_pile)
+	if movable_cards.size() != 1:
+		return false
+
+	var target_pile: Pile = rules.find_foundation_target(card, foundation_piles)
+	if target_pile == null:
+		return false
+
+	var foundation_result := _execute_foundation_move(card, source_pile, target_pile)
+	check_for_room_completion()
+	update_ui("Автоход в foundation: +%d золота, +%d Созвучия, %s." % [
+		foundation_result["gold_gained"],
+		foundation_result["room_consonance_gained"],
+		_format_fog_delta(int(foundation_result["room_fog_gained"]))
+	])
+	return true
+
+
+func find_top_card_at_point(point: Vector2) -> Card:
+	var best_card: Card
+	var best_score := -INF
+
+	for pile in all_piles:
+		for i in range(pile.cards.size()):
+			var card: Card = pile.cards[i]
+			if not card.visible:
+				continue
+			if not card.is_face_up:
+				continue
+			if pile.pile_type == Pile.PileType.WASTE and not pile.is_top_card(card):
+				continue
+			if pile.pile_type == Pile.PileType.FOUNDATION and not pile.is_top_card(card):
+				continue
+			if not card.contains_global_point(point):
+				continue
+
+			var score := float(card.z_index) + float(i) / 100.0
+			if score > best_score:
+				best_score = score
+				best_card = card
+
+	return best_card
+
+
+func find_pile_at_point(point: Vector2) -> Pile:
+	var best_pile: Pile
+	var best_score := -INF
+
+	for i in range(all_piles.size()):
+		var pile: Pile = all_piles[i]
+		if pile.contains_global_point(point):
+			var score := float(i)
+			if pile.pile_type == Pile.PileType.TABLEAU:
+				score += 0.5
+			if score > best_score:
+				best_score = score
+				best_pile = pile
+
+	return best_pile
+
+
+func update_drag_highlight(point: Vector2) -> void:
+	clear_all_highlights()
+
+	var target_pile := find_pile_at_point(point)
+	if target_pile == null:
+		return
+
+	if can_drop_on_pile(dragged_cards, target_pile):
+		target_pile.set_highlight(Pile.HighlightState.VALID)
+	else:
+		target_pile.set_highlight(Pile.HighlightState.INVALID)
+
+
+func clear_all_highlights() -> void:
+	for pile in all_piles:
+		pile.clear_highlight()
+
+
+func check_for_room_completion() -> void:
+	if not round_active:
+		return
+	if room_controller.completed:
+		if not room_controller.completion_announced:
+			room_controller.completion_announced = true
+			update_ui("Цель по Созвучию достигнута. Можно продолжать расклад.")
+		return
+
+	if run_state.has_won:
+		return
+
+	for pile in foundation_piles:
+		if pile.cards.size() != 13:
+			return
+
+	run_state.has_won = true
+	room_controller.register_perfect_clear()
+	_finish_room_success("perfect_clear", "Идеальный расклад завершён.")
+
+
+func check_for_loss() -> void:
+	if not round_active or run_state.has_won:
+		return
+	if room_controller.failed:
+		round_active = false
+		round_lost.emit(_build_round_summary("fog_fail"))
+		update_ui("Туман переполнил зал. Ритуал сорван.")
+		return
+	if _has_any_legal_move():
+		return
+
+	if room_controller.completed:
+		_finish_room_success("room_complete", "Цель комнаты выполнена. Ритуал завершён.")
+		return
+
+	round_active = false
+	round_lost.emit(_build_round_summary("loss"))
+	update_ui("Ходов больше нет. Раунд проигран.")
+
+
+func _finish_room_success(result: String, message: String) -> void:
+	if not round_active:
+		return
+
+	round_active = false
+	run_state.has_won = result == "perfect_clear"
+	run_state.add_score(max(0, 250 - int(run_state.elapsed_seconds)))
+	round_won.emit(_build_round_summary(result))
+	update_ui(message)
+
+
+func _has_any_legal_move() -> bool:
+	if stock_pile != null and not stock_pile.cards.is_empty():
+		return true
+	if waste_pile != null and not waste_pile.cards.is_empty():
+		return true
+
+	var sources: Array[Pile] = []
+	sources.append_array(tableau_piles)
+	sources.append_array(foundation_piles)
+	if reserve_pile != null:
+		sources.append(reserve_pile)
+
+	for source in sources:
+		if source.cards.is_empty():
+			continue
+
+		if source.pile_type == Pile.PileType.TABLEAU:
+			for card in source.cards:
+				if not card.is_face_up:
+					continue
+				var moving_cards := get_movable_stack(card, source)
+				if moving_cards.is_empty():
+					continue
+				if _can_move_anywhere(moving_cards, source):
+					return true
+		else:
+			var top := source.get_top_card()
+			if top == null or not top.is_face_up:
+				continue
+			var moving_cards := _empty_card_array()
+			moving_cards.append(top)
+			if _can_move_anywhere(moving_cards, source):
+				return true
+
+	return false
+
+
+func _can_move_anywhere(moving_cards: Array[Card], source: Pile) -> bool:
+	for target in all_piles:
+		if target == source:
+			continue
+		if can_drop_on_pile(moving_cards, target):
+			return true
+	return false
+
+
+func _build_round_summary(result: String) -> Dictionary:
+	return {
+		"result": result,
+		"score": run_state.score,
+		"gold": run_state.gold,
+		"memory_shards": run_state.memory_shards,
+		"moves": run_state.moves,
+		"time_text": _format_time(int(run_state.elapsed_seconds)),
+		"room_id": room_controller.room_id,
+		"room_type": room_controller.room_type,
+		"room_title": room_controller.room_title,
+		"consonance": room_controller.current_consonance,
+		"target_consonance": room_controller.target_consonance,
+		"fog": room_controller.current_fog,
+		"fog_limit": room_controller.fog_limit
+	}
+
+
+func update_ui(message: String = "") -> void:
+	if status_label == null or stats_label == null or charges_label == null or room_label == null:
+		bind_ui_nodes()
+	if ability_buttons.is_empty():
+		connect_ui()
+
+	if status_label != null:
+		var next_charge := run_state.progress_to_next_charge()
+		var status_text := message if message != "" else "Игра идёт."
+		if pending_target_ability_id != "":
+			status_text = target_mode_message
+		elif room_controller.completed and message == "":
+			status_text = "Цель по Созвучию достигнута. Можно дочистить расклад."
+		status_label.text = "%s\nДо следующего заряда: %d" % [status_text, next_charge]
+
+	if stats_label != null:
+		stats_label.text = "Счёт: %d    Золото: %d    Осколки: %d    Ходы: %d    Время: %s" % [
+			run_state.score,
+			run_state.gold,
+			run_state.memory_shards,
+			run_state.moves,
+			_format_time(int(run_state.elapsed_seconds))
+		]
+
+	if charges_label != null:
+		charges_label.text = "Заряды: %d    Foundation: %d/52" % [run_state.ability_charges, _count_foundation_cards()]
+
+	if room_label != null:
+		room_label.text = "%s\n%s" % [room_controller.room_title, room_controller.room_description]
+
+	if consonance_label != null:
+		consonance_label.text = "Созвучие: %d / %d" % [room_controller.current_consonance, room_controller.target_consonance]
+
+	if fog_label != null:
+		fog_label.text = "Туман: %d / %d" % [room_controller.current_fog, room_controller.fog_limit]
+
+	if consonance_bar != null:
+		consonance_bar.max_value = max(1, room_controller.target_consonance)
+		consonance_bar.value = min(room_controller.current_consonance, room_controller.target_consonance)
+
+	if fog_bar != null:
+		fog_bar.max_value = max(1, room_controller.fog_limit)
+		fog_bar.value = min(room_controller.current_fog, room_controller.fog_limit)
+
+	_refresh_ability_buttons()
+
+
+func _refresh_ability_buttons() -> void:
+	for i in range(ability_buttons.size()):
+		var button := ability_buttons[i]
+		if i >= run_state.selected_abilities.size():
+			button.text = "Пустой слот"
+			button.disabled = true
+			continue
+
+		var ability_id := run_state.selected_abilities[i]
+		var data := run_state.get_ability(ability_id)
+		var cost := int(data.get("cost", 1))
+		button.text = "%s\n%s | %d зар." % [data.get("title", "Ability"), data.get("rarity", "Common"), cost]
+		button.tooltip_text = data.get("description", "")
+		button.disabled = not round_active or round_paused or run_state.ability_charges < cost
+
+
+func _on_ability_button_pressed(index: int) -> void:
+	if index >= run_state.selected_abilities.size():
+		return
+
+	var ability_id := run_state.selected_abilities[index]
+	use_ability(ability_id)
+
+
+func use_ability(ability_id: String, free_cast: bool = false) -> void:
+	var data: Dictionary = run_state.get_ability(ability_id)
+	if data.is_empty():
+		return
+
+	var cost := int(data.get("cost", 1))
+	var paid := false
+	if not free_cast:
+		if not run_state.spend_charges(cost):
+			update_ui("Недостаточно зарядов.")
+			return
+		paid = true
+
+	var success := false
+	match ability_id:
+		"peek_hidden":
+			success = _use_peek_hidden()
+		"rewind":
+			success = _use_rewind()
+		"golden_rush":
+			success = _use_golden_rush()
+		"double_bottom":
+			success = _use_double_bottom()
+		"shuffle_hidden":
+			success = _use_shuffle_hidden()
+		"magnetic_storm":
+			success = _use_magnetic_storm()
+		"shadow_pocket":
+			success = _enter_target_mode(ability_id, "Выбери открытую карту, чтобы убрать её в резерв.")
+		"royal_decree":
+			success = _enter_target_mode(ability_id, "Выбери открытую карту на столе, чтобы превратить её в короля.")
+		"mimicry":
+			success = _enter_target_mode(ability_id, "Выбери открытую карту, чтобы сменить её цвет.")
+		"sacrifice":
+			success = _enter_target_mode(ability_id, "Выбери карту для жертвы. После неё должен найтись автоход в foundation.")
+		"echo_luck":
+			success = _use_echo_luck()
+		"sight_through_time":
+			success = _use_sight_through_time()
+
+	if success:
+		if ability_id != "echo_luck":
+			run_state.set_last_used_ability(ability_id)
+	else:
+		if paid:
+			run_state.ability_charges += cost
+
+	update_ui()
+
+
+func _use_peek_hidden() -> bool:
+	var hidden_cards := _collect_hidden_cards(true)
+	if hidden_cards.is_empty():
+		update_ui("Нет закрытых карт для подсмотра.")
+		return false
+
+	var target: Card = hidden_cards[randi() % hidden_cards.size()]
+	target.show_preview()
+	var timer := get_tree().create_timer(3.0)
+	timer.timeout.connect(func() -> void:
+		if is_instance_valid(target):
+			target.clear_preview()
+	)
+	update_ui("Подсмотр одной скрытой карты.")
+	return true
+
+
+func _use_rewind() -> bool:
+	if history_stack.size() <= 1:
+		update_ui("Откатывать пока нечего.")
+		return false
+
+	history_stack.pop_back()
+	var snapshot: Dictionary = history_stack.back()
+	apply_snapshot(snapshot)
+	update_ui("Последний ход отменён.")
+	return true
+
+
+func _use_golden_rush() -> bool:
+	run_state.golden_rush_remaining = 5
+	update_ui("Следующие 5 карт в foundation дадут тройное золото.")
+	return true
+
+
+func _use_double_bottom() -> bool:
+	run_state.next_draw_count_override = 1
+	update_ui("Следующий добор откроет 1 карту.")
+	return true
+
+
+func _use_shuffle_hidden() -> bool:
+	var hidden_cards := _collect_hidden_cards(false)
+	if hidden_cards.size() < 2:
+		update_ui("Недостаточно закрытых карт для перемешивания.")
+		return false
+
+	_push_history()
+	_shuffle_cards(hidden_cards)
+	_rebuild_hidden_cards(hidden_cards)
+	update_ui("Закрытые карты на столе и в stock перемешаны.")
+	return true
+
+
+func _use_magnetic_storm() -> bool:
+	var moved_any := false
+	_push_history()
+
+	while true:
+		var moved_in_loop := false
+
+		for pile in all_piles:
+			if pile.pile_type == Pile.PileType.STOCK:
+				continue
+
+			var top := pile.get_top_card()
+			if top == null or not top.is_face_up:
+				continue
+
+			var target := rules.find_foundation_target(top, foundation_piles)
+			if target == null:
+				continue
+
+			_execute_foundation_move(top, pile, target, false)
+			moved_any = true
+			moved_in_loop = true
+			break
+
+		if not moved_in_loop:
+			break
+
+	if not moved_any:
+		history_stack.pop_back()
+		update_ui("Подходящих автоходов в foundation нет.")
+		return false
+
+	check_for_room_completion()
+	update_ui("Магнитная буря отправила карты в foundation.")
+	return true
+
+
+func _use_echo_luck() -> bool:
+	if run_state.last_used_ability_id == "" or run_state.last_used_ability_id == "echo_luck":
+		update_ui("Эху нечего повторять.")
+		return false
+
+	use_ability(run_state.last_used_ability_id, true)
+	return true
+
+
+func _use_sight_through_time() -> bool:
+	var hidden_cards := _collect_hidden_cards(true)
+	if hidden_cards.is_empty():
+		update_ui("Нет скрытых карт для раскрытия.")
+		return false
+
+	for card in hidden_cards:
+		card.show_preview()
+
+	var timer := get_tree().create_timer(15.0)
+	timer.timeout.connect(func() -> void:
+		for card in hidden_cards:
+			if is_instance_valid(card):
+				card.clear_preview()
+	)
+	update_ui("Все скрытые карты подсвечены на 15 секунд.")
+	return true
+
+
+func _enter_target_mode(ability_id: String, message: String) -> bool:
+	pending_target_ability_id = ability_id
+	target_mode_message = message
+	update_ui(message)
+	return true
+
+
+func _handle_targeted_ability_click(mouse_pos: Vector2) -> void:
+	var clicked_card := find_top_card_at_point(mouse_pos)
+	if clicked_card == null:
+		update_ui(target_mode_message)
+		return
+
+	var source_pile := clicked_card.get_parent() as Pile
+	if source_pile == null:
+		update_ui(target_mode_message)
+		return
+
+	var success := false
+	match pending_target_ability_id:
+		"shadow_pocket":
+			success = _apply_shadow_pocket(clicked_card, source_pile)
+		"royal_decree":
+			success = _apply_royal_decree(clicked_card, source_pile)
+		"mimicry":
+			success = _apply_mimicry(clicked_card, source_pile)
+		"sacrifice":
+			success = _apply_sacrifice(clicked_card, source_pile)
+
+	if success:
+		pending_target_ability_id = ""
+		target_mode_message = ""
+		check_for_room_completion()
+		check_for_loss()
+
+
+func _apply_shadow_pocket(card: Card, source_pile: Pile) -> bool:
+	if reserve_pile == null or not reserve_pile.cards.is_empty():
+		update_ui("Резервная ячейка занята.")
+		return false
+	if source_pile.pile_type != Pile.PileType.TABLEAU and source_pile.pile_type != Pile.PileType.WASTE:
+		update_ui("В резерв можно убрать карту только со стола или из waste.")
+		return false
+	if not source_pile.is_top_card(card):
+		update_ui("Можно убрать только верхнюю карту.")
+		return false
+
+	_push_history()
+	var moved_cards := source_pile.extract_cards_from(card)
+	reserve_pile.add_cards(moved_cards)
+	source_pile.reveal_top_card()
+	update_ui("Карта убрана в резерв.")
+	return true
+
+
+func _apply_royal_decree(card: Card, source_pile: Pile) -> bool:
+	if source_pile.pile_type != Pile.PileType.TABLEAU:
+		update_ui("Королевский указ работает только на карты tableau.")
+		return false
+	if not card.is_face_up:
+		update_ui("Нужна открытая карта.")
+		return false
+
+	_push_history()
+	card.set_rank(13)
+	update_ui("Карта превращена в короля.")
+	return true
+
+
+func _apply_mimicry(card: Card, _source_pile: Pile) -> bool:
+	if not card.is_face_up:
+		update_ui("Нужна открытая карта.")
+		return false
+
+	_push_history()
+	var new_color := "red" if card.is_black() else "black"
+	card.set_color_override(new_color)
+	update_ui("Цвет карты изменён.")
+	return true
+
+
+func _apply_sacrifice(card: Card, source_pile: Pile) -> bool:
+	if source_pile.pile_type == Pile.PileType.FOUNDATION or source_pile.pile_type == Pile.PileType.STOCK:
+		update_ui("Эту карту нельзя принести в жертву.")
+		return false
+	if not card.is_face_up:
+		update_ui("Жертвовать можно только открытую карту.")
+		return false
+
+	var candidate := _find_any_foundation_move(card)
+	if candidate.is_empty():
+		update_ui("Нет карты, которую можно сразу отправить в foundation.")
+		return false
+
+	_push_history()
+	var moved_cards := source_pile.extract_cards_from(card)
+	for removed_card in moved_cards:
+		if removed_zone != null:
+			removed_card.reparent(removed_zone)
+			removed_card.visible = false
+
+	source_pile.reveal_top_card()
+	_execute_foundation_move(candidate["card"], candidate["source"], candidate["target"], false)
+	update_ui("Карта принесена в жертву, другая карта отправлена в foundation.")
+	return true
+
+
+func _collect_hidden_cards(include_stock: bool) -> Array[Card]:
+	var hidden_cards: Array[Card] = []
+
+	for pile in tableau_piles:
+		for card in pile.cards:
+			if not card.is_face_up:
+				hidden_cards.append(card)
+
+	if include_stock and stock_pile != null:
+		for card in stock_pile.cards:
+			if not card.is_face_up:
+				hidden_cards.append(card)
+
+	return hidden_cards
+
+
+func _find_any_foundation_move(excluded_card: Card = null) -> Dictionary:
+	var sources: Array[Pile] = []
+	sources.append_array(tableau_piles)
+	if waste_pile != null:
+		sources.append(waste_pile)
+	if reserve_pile != null:
+		sources.append(reserve_pile)
+
+	for source in sources:
+		var top := source.get_top_card()
+		if top == null or not top.is_face_up or top == excluded_card:
+			continue
+
+		var target := rules.find_foundation_target(top, foundation_piles)
+		if target != null:
+			return {
+				"card": top,
+				"source": source,
+				"target": target
+			}
+
+	return {}
+
+
+func _execute_foundation_move(card: Card, source: Pile, target: Pile, save_history: bool = true) -> Dictionary:
+	if save_history:
+		_push_history()
+
+	var moved_cards := source.extract_cards_from(card)
+	target.add_cards(moved_cards)
+	run_state.register_move(10)
+	var foundation_result := run_state.register_foundation_cards(1)
+	var room_result: Dictionary = room_controller.register_foundation_cards(1)
+	var revealed := source.reveal_top_card()
+	if revealed:
+		run_state.add_score(5)
+		room_controller.register_hidden_reveal()
+	foundation_result["room_consonance_gained"] = room_result["consonance_gained"]
+	foundation_result["room_fog_gained"] = room_result["fog_gained"]
+	return foundation_result
+
+
+func _shuffle_cards(cards_to_shuffle: Array[Card]) -> void:
+	for i in range(cards_to_shuffle.size() - 1, 0, -1):
+		var j := randi() % (i + 1)
+		var temp := cards_to_shuffle[i]
+		cards_to_shuffle[i] = cards_to_shuffle[j]
+		cards_to_shuffle[j] = temp
+
+
+func _rebuild_hidden_cards(shuffled_hidden_cards: Array[Card]) -> void:
+	var hidden_index := 0
+
+	for pile in tableau_piles:
+		var rebuilt: Array[Card] = []
+		var face_up_cards: Array[Card] = []
+		var hidden_count := 0
+
+		for card in pile.cards:
+			if card.is_face_up:
+				face_up_cards.append(card)
+			else:
+				hidden_count += 1
+
+		for i in range(hidden_count):
+			var hidden_card := shuffled_hidden_cards[hidden_index]
+			hidden_card.set_face_up(false)
+			rebuilt.append(hidden_card)
+			hidden_index += 1
+
+		rebuilt.append_array(face_up_cards)
+		pile.cards.clear()
+		pile.add_cards(rebuilt)
+
+	var rebuilt_stock: Array[Card] = []
+	while hidden_index < shuffled_hidden_cards.size():
+		var stock_card := shuffled_hidden_cards[hidden_index]
+		stock_card.set_face_up(false)
+		rebuilt_stock.append(stock_card)
+		hidden_index += 1
+
+	if not rebuilt_stock.is_empty():
+		stock_pile.cards.clear()
+		stock_pile.add_cards(rebuilt_stock)
+
+
+func _count_foundation_cards() -> int:
+	var total := 0
+	for pile in foundation_piles:
+		total += pile.cards.size()
+	return total
+
+
+func _score_for_move(target_pile: Pile) -> int:
+	match target_pile.pile_type:
+		Pile.PileType.TABLEAU:
+			return 5
+		Pile.PileType.FOUNDATION:
+			return 10
+		_:
+			return 0
+
+
+func _format_time(total_seconds: int) -> String:
+	var minutes := total_seconds / 60
+	var seconds := total_seconds % 60
+	return "%02d:%02d" % [minutes, seconds]
+
+
+func _format_fog_delta(delta: int) -> String:
+	if delta > 0:
+		return "Туман +%d" % delta
+	if delta < 0:
+		return "Туман %d" % delta
+	return "Туман без изменений"
+
+
+func _empty_card_array() -> Array[Card]:
+	var empty: Array[Card] = []
+	return empty
+
+
+func _push_history() -> void:
+	if not round_active and history_stack.size() > 0:
+		return
+
+	history_stack.append(create_snapshot())
+	if history_stack.size() > MAX_HISTORY:
+		history_stack.pop_front()
+
+
+func _record_pending_drag_snapshot() -> void:
+	if pending_drag_snapshot.is_empty():
+		return
+
+	history_stack.append(pending_drag_snapshot.duplicate(true))
+	if history_stack.size() > MAX_HISTORY:
+		history_stack.pop_front()
+	pending_drag_snapshot.clear()
+
+
+func create_snapshot() -> Dictionary:
+	var piles_data := {}
+	for pile in all_piles:
+		var pile_cards := []
+		for card in pile.cards:
+			pile_cards.append({
+				"id": _card_id(card),
+				"face_up": card.is_face_up,
+				"rank": card.rank,
+				"color_override": card.color_override
+			})
+		piles_data[pile.name] = pile_cards
+
+	var removed_cards := []
+	if removed_zone != null:
+		for child in removed_zone.get_children():
+			if child is Card:
+				var removed_card := child as Card
+				removed_cards.append({
+					"id": _card_id(removed_card),
+					"face_up": removed_card.is_face_up,
+					"rank": removed_card.rank,
+					"color_override": removed_card.color_override
+				})
+
+	return {
+		"piles": piles_data,
+		"removed": removed_cards,
+		"run_state": run_state.serialize(),
+		"room_state": room_controller.serialize()
+	}
+
+
+func apply_snapshot(snapshot: Dictionary) -> void:
+	clear_all_highlights()
+	clear_drag_state()
+
+	var card_lookup := {}
+	for pile in all_piles:
+		for card in pile.cards:
+			card_lookup[_card_id(card)] = card
+		pile.cards.clear()
+	if removed_zone != null:
+		for child in removed_zone.get_children():
+			if child is Card:
+				var removed_card := child as Card
+				card_lookup[_card_id(removed_card)] = removed_card
+
+	var piles_data: Dictionary = snapshot.get("piles", {})
+	for pile in all_piles:
+		var rebuilt_cards: Array[Card] = []
+		var pile_cards: Array = piles_data.get(pile.name, [])
+		for card_data in pile_cards:
+			var card: Card = card_lookup.get(card_data.get("id", ""), null)
+			if card == null:
+				continue
+			card.clear_preview()
+			card.set_rank(int(card_data.get("rank", card.rank)))
+			card.set_color_override(String(card_data.get("color_override", "")))
+			card.set_face_up(bool(card_data.get("face_up", false)))
+			rebuilt_cards.append(card)
+		pile.add_cards(rebuilt_cards)
+
+	if removed_zone != null:
+		var removed_data: Array = snapshot.get("removed", [])
+		for removed_card_data in removed_data:
+			var removed_card: Card = card_lookup.get(removed_card_data.get("id", ""), null)
+			if removed_card == null:
+				continue
+			removed_card.reparent(removed_zone)
+			removed_card.set_rank(int(removed_card_data.get("rank", removed_card.rank)))
+			removed_card.set_color_override(String(removed_card_data.get("color_override", "")))
+			removed_card.set_face_up(bool(removed_card_data.get("face_up", false)))
+			removed_card.visible = false
+
+	run_state.deserialize(snapshot.get("run_state", {}))
+	room_controller.deserialize(snapshot.get("room_state", {}))
+	round_active = not run_state.has_won and room_controller.can_continue()
+	round_paused = false
+	last_reported_second = int(floor(run_state.elapsed_seconds))
+
+
+func _card_id(card: Card) -> String:
+	return str(card.card_uid)

@@ -1,0 +1,52 @@
+[gd_scene format=3]
+
+[node name="MenuLayer" type="CanvasLayer"]
+
+[node name="MenuBackground" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.0470588, 0.0980392, 0.0705882, 1)
+
+[node name="MenuPanel" type="Panel" parent="."]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -300.0
+offset_top = -360.0
+offset_right = 300.0
+offset_bottom = 360.0
+
+[node name="TitleLabel" type="Label" parent="MenuPanel"]
+offset_left = 50.0
+offset_top = 90.0
+offset_right = 550.0
+offset_bottom = 180.0
+theme_override_font_sizes/font_size = 48
+text = "SOLITAIRE HERO"
+horizontal_alignment = 1
+
+[node name="SubtitleLabel" type="Label" parent="MenuPanel"]
+offset_left = 70.0
+offset_top = 210.0
+offset_right = 530.0
+offset_bottom = 280.0
+theme_override_font_sizes/font_size = 22
+text = "Солитер-рогалик"
+horizontal_alignment = 1
+
+[node name="StartButton" type="Button" parent="MenuPanel"]
+offset_left = 120.0
+offset_top = 390.0
+offset_right = 480.0
+offset_bottom = 490.0
+theme_override_font_sizes/font_size = 30
+text = "Начать игру"
+
+[node name="ExitButton" type="Button" parent="MenuPanel"]
+offset_left = 120.0
+offset_top = 530.0
+offset_right = 480.0
+offset_bottom = 630.0
+theme_override_font_sizes/font_size = 30
+text = "Выход"
