@@ -106,16 +106,34 @@ func generate_draft_choices() -> Array[String]:
 	return ids.slice(0, min(3, ids.size()))
 
 
-func start_new_game(selected_ability_ids: Array[String], room_definition: Dictionary = {}, run_modifiers: Dictionary = {}) -> void:
+func initialize_run(selected_ability_ids: Array[String], run_modifiers: Dictionary = {}) -> void:
 	bind_ui_nodes()
 	if ability_buttons.is_empty():
 		connect_ui()
+
+	clear_existing_cards()
+	clear_all_highlights()
+	clear_drag_state()
+	history_stack.clear()
+	pending_drag_snapshot.clear()
+	pending_target_ability_id = ""
+	target_mode_message = ""
+	round_active = false
+	round_paused = false
+	last_reported_second = -1
+	room_controller = RoomControllerScript.new()
+	room_controller.start_room(RoomControllerScript.DEFAULT_ROOM)
 
 	run_state = RunState.new()
 	var resolved_abilities := selected_ability_ids.duplicate()
 	if resolved_abilities.is_empty():
 		resolved_abilities = generate_draft_choices()
 	run_state.reset_for_new_round(resolved_abilities, run_modifiers)
+	update_ui("Поход начат. Выбери зал на карте башни.")
+
+
+func start_new_game(selected_ability_ids: Array[String], room_definition: Dictionary = {}, run_modifiers: Dictionary = {}) -> void:
+	initialize_run(selected_ability_ids, run_modifiers)
 	_start_room(room_definition)
 
 
@@ -388,7 +406,7 @@ func commit_drag(target_pile: Pile) -> void:
 	if target_pile.pile_type == Pile.PileType.FOUNDATION:
 		var foundation_result := run_state.register_foundation_cards(moved_count)
 		var room_result: Dictionary = room_controller.register_foundation_cards(moved_count)
-		message = "Foundation +%d очков, +%d золота, +%d Созвучия, %s." % [
+		message = "Foundation +%d очков, +%d Благодати, +%d Созвучия, %s." % [
 			foundation_result["score_gained"],
 			foundation_result["gold_gained"],
 			room_result["consonance_gained"],
@@ -532,7 +550,7 @@ func try_auto_move_to_foundation(card: Card, source_pile: Pile) -> bool:
 
 	var foundation_result := _execute_foundation_move(card, source_pile, target_pile)
 	check_for_room_completion()
-	update_ui("Автоход в foundation: +%d золота, +%d Созвучия, %s." % [
+	update_ui("Автоход в foundation: +%d Благодати, +%d Созвучия, %s." % [
 		foundation_result["gold_gained"],
 		foundation_result["room_consonance_gained"],
 		_format_fog_delta(int(foundation_result["room_fog_gained"]))
@@ -653,6 +671,17 @@ func _finish_room_success(result: String, message: String) -> void:
 	update_ui(message)
 
 
+func finish_completed_room_now() -> void:
+	if not round_active:
+		return
+	if run_state.has_won:
+		return
+	if not room_controller.completed:
+		return
+
+	_finish_room_success("room_complete", "Комната завершена. Переходим к следующему залу.")
+
+
 func _has_any_legal_move() -> bool:
 	if stock_pile != null and not stock_pile.cards.is_empty():
 		return true
@@ -733,7 +762,7 @@ func update_ui(message: String = "") -> void:
 		status_label.text = "%s\nДо следующего заряда: %d" % [status_text, next_charge]
 
 	if stats_label != null:
-		stats_label.text = "Счёт: %d    Золото: %d    Осколки: %d    Ходы: %d    Время: %s" % [
+		stats_label.text = "Счёт: %d    Благодать: %d    Осколки: %d    Ходы: %d    Время: %s" % [
 			run_state.score,
 			run_state.gold,
 			run_state.memory_shards,
@@ -773,9 +802,15 @@ func _refresh_ability_buttons() -> void:
 			continue
 
 		var ability_id := run_state.selected_abilities[i]
-		var data := run_state.get_ability(ability_id)
+		var data := run_state.get_resolved_ability(ability_id)
 		var cost := int(data.get("cost", 1))
-		button.text = "%s\n%s | %d зар." % [data.get("title", "Ability"), data.get("rarity", "Common"), cost]
+		var slot_id := String(data.get("slot", "sight"))
+		button.text = "%s\n%s | %s | %d зар." % [
+			RunState.get_slot_short_label(slot_id),
+			data.get("title", "Ability"),
+			data.get("rarity", "Common"),
+			cost
+		]
 		button.tooltip_text = data.get("description", "")
 		button.disabled = not round_active or round_paused or run_state.ability_charges < cost
 
@@ -789,7 +824,7 @@ func _on_ability_button_pressed(index: int) -> void:
 
 
 func use_ability(ability_id: String, free_cast: bool = false) -> void:
-	var data: Dictionary = run_state.get_ability(ability_id)
+	var data: Dictionary = run_state.get_resolved_ability(ability_id)
 	if data.is_empty():
 		return
 

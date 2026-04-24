@@ -145,27 +145,51 @@ text = "Постоянные улучшения Хранителя. Каждая
 
 [node name="UpgradeButton1" type="Button" parent="AltarPanel"]
 offset_left = 26.0
-offset_top = 250.0
+offset_top = 220.0
 offset_right = 320.0
-offset_bottom = 360.0
+offset_bottom = 310.0
 alignment = 0
 text = "Апгрейд 1"
 
 [node name="UpgradeButton2" type="Button" parent="AltarPanel"]
 offset_left = 26.0
-offset_top = 390.0
+offset_top = 330.0
 offset_right = 320.0
-offset_bottom = 500.0
+offset_bottom = 420.0
 alignment = 0
 text = "Апгрейд 2"
 
 [node name="UpgradeButton3" type="Button" parent="AltarPanel"]
 offset_left = 26.0
-offset_top = 530.0
+offset_top = 440.0
+offset_right = 320.0
+offset_bottom = 530.0
+alignment = 0
+text = "Апгрейд 3"
+
+[node name="UpgradeButton4" type="Button" parent="AltarPanel"]
+offset_left = 26.0
+offset_top = 550.0
 offset_right = 320.0
 offset_bottom = 640.0
 alignment = 0
-text = "Апгрейд 3"
+text = "Апгрейд 4"
+
+[node name="UpgradeButton5" type="Button" parent="AltarPanel"]
+offset_left = 26.0
+offset_top = 660.0
+offset_right = 320.0
+offset_bottom = 750.0
+alignment = 0
+text = "Апгрейд 5"
+
+[node name="UpgradeButton6" type="Button" parent="AltarPanel"]
+offset_left = 26.0
+offset_top = 770.0
+offset_right = 320.0
+offset_bottom = 860.0
+alignment = 0
+text = "Апгрейд 6"
 
 [node name="InfoPanel" type="Panel" parent="."]
 anchor_top = 1.0

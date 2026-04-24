@@ -11,6 +11,7 @@
 [ext_resource type="PackedScene" path="res://RewardOverlay.tscn" id="9_reward"]
 [ext_resource type="PackedScene" path="res://ShelterOverlay.tscn" id="10_shelter"]
 [ext_resource type="PackedScene" path="res://PauseOverlay.tscn" id="11_pause"]
+[ext_resource type="PackedScene" path="res://MapOverlay.tscn" id="12_map"]
 
 [node name="Node2D" type="Node2D"]
 script = ExtResource("1_game")
@@ -120,6 +121,8 @@ ability_button_3_path = NodePath("../HudLayer/BottomPanel/AbilityButton3")
 
 [node name="PauseLayer" parent="." instance=ExtResource("11_pause")]
 
+[node name="MapLayer" parent="." instance=ExtResource("12_map")]
+
 [connection signal="pressed" from="MenuLayer/MenuPanel/StartButton" to="." method="_on_start_button_pressed"]
 [connection signal="pressed" from="MenuLayer/MenuPanel/ExitButton" to="." method="_on_exit_button_pressed"]
 [connection signal="pressed" from="ShelterLayer/HeaderPanel/TitleMenuButton" to="." method="_on_title_menu_button_pressed"]
@@ -128,6 +131,9 @@ ability_button_3_path = NodePath("../HudLayer/BottomPanel/AbilityButton3")
 [connection signal="pressed" from="ShelterLayer/AltarPanel/UpgradeButton1" to="." method="_on_upgrade_button_pressed" binds= [0]]
 [connection signal="pressed" from="ShelterLayer/AltarPanel/UpgradeButton2" to="." method="_on_upgrade_button_pressed" binds= [1]]
 [connection signal="pressed" from="ShelterLayer/AltarPanel/UpgradeButton3" to="." method="_on_upgrade_button_pressed" binds= [2]]
+[connection signal="pressed" from="ShelterLayer/AltarPanel/UpgradeButton4" to="." method="_on_upgrade_button_pressed" binds= [3]]
+[connection signal="pressed" from="ShelterLayer/AltarPanel/UpgradeButton5" to="." method="_on_upgrade_button_pressed" binds= [4]]
+[connection signal="pressed" from="ShelterLayer/AltarPanel/UpgradeButton6" to="." method="_on_upgrade_button_pressed" binds= [5]]
 [connection signal="pressed" from="DraftLayer/DraftPanel/DraftButton1" to="." method="_on_draft_button_pressed" binds= [0]]
 [connection signal="pressed" from="DraftLayer/DraftPanel/DraftButton2" to="." method="_on_draft_button_pressed" binds= [1]]
 [connection signal="pressed" from="DraftLayer/DraftPanel/DraftButton3" to="." method="_on_draft_button_pressed" binds= [2]]
