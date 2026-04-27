@@ -16,6 +16,10 @@
 [node name="Node2D" type="Node2D"]
 script = ExtResource("1_game")
 
+[node name="GameplayBackground" type="Sprite2D" parent="."]
+visible = false
+z_index = -100
+
 [node name="Piles" type="Node2D" parent="."]
 
 [node name="Foundation_1" type="Node2D" parent="Piles"]

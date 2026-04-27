@@ -404,6 +404,7 @@ func commit_drag(target_pile: Pile) -> void:
 
 	var message := "Ход выполнен."
 	if target_pile.pile_type == Pile.PileType.FOUNDATION:
+		AudioDirector.play_sfx("foundation")
 		var foundation_result := run_state.register_foundation_cards(moved_count)
 		var room_result: Dictionary = room_controller.register_foundation_cards(moved_count)
 		message = "Foundation +%d очков, +%d Благодати, +%d Созвучия, %s." % [
@@ -415,12 +416,14 @@ func commit_drag(target_pile: Pile) -> void:
 		if foundation_result["new_charge"]:
 			message += " Получен новый заряд."
 	elif target_pile.pile_type == Pile.PileType.TABLEAU:
+		AudioDirector.play_sfx("card_move")
 		var tableau_result: Dictionary = room_controller.register_tableau_move()
 		if tableau_result["consonance_gained"] > 0:
 			message = "Узор укреплён: +%d Созвучия." % tableau_result["consonance_gained"]
 
 	var revealed := drag_origin_pile.reveal_top_card()
 	if revealed:
+		AudioDirector.play_sfx("card_reveal")
 		run_state.add_score(5)
 		var reveal_result: Dictionary = room_controller.register_hidden_reveal()
 		message += " Открыта новая карта, +%d Созвучия, %s." % [
@@ -517,6 +520,7 @@ func draw_from_stock() -> void:
 		waste_pile.add_card(card)
 
 	stock_pile.update_layout()
+	AudioDirector.play_sfx("card_draw")
 	run_state.register_move(-1)
 	var room_result: Dictionary = room_controller.register_stock_draw(draw_count)
 	check_for_loss()
@@ -533,6 +537,7 @@ func reset_stock() -> void:
 		stock_pile.add_card(card)
 
 	waste_pile.update_layout()
+	AudioDirector.play_sfx("card_draw")
 	run_state.register_move(-15)
 	var room_result: Dictionary = room_controller.register_stock_recycle()
 	check_for_loss()
@@ -625,6 +630,7 @@ func check_for_room_completion() -> void:
 	if room_controller.completed:
 		if not room_controller.completion_announced:
 			room_controller.completion_announced = true
+			AudioDirector.play_sfx("room_goal")
 			update_ui("Цель по Созвучию достигнута. Можно продолжать расклад.")
 		return
 
@@ -836,6 +842,7 @@ func use_ability(ability_id: String, free_cast: bool = false) -> void:
 			return
 		paid = true
 
+	AudioDirector.play_sfx("ability")
 	var success := false
 	match ability_id:
 		"peek_hidden":
@@ -1145,11 +1152,13 @@ func _execute_foundation_move(card: Card, source: Pile, target: Pile, save_histo
 
 	var moved_cards := source.extract_cards_from(card)
 	target.add_cards(moved_cards)
+	AudioDirector.play_sfx("foundation")
 	run_state.register_move(10)
 	var foundation_result := run_state.register_foundation_cards(1)
 	var room_result: Dictionary = room_controller.register_foundation_cards(1)
 	var revealed := source.reveal_top_card()
 	if revealed:
+		AudioDirector.play_sfx("card_reveal")
 		run_state.add_score(5)
 		room_controller.register_hidden_reveal()
 	foundation_result["room_consonance_gained"] = room_result["consonance_gained"]

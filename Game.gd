@@ -7,6 +7,7 @@ const RUN_COMPLETE_MEMORY_BONUS := 8
 const RunControllerScript = preload("res://RunController.gd")
 const RewardControllerScript = preload("res://RewardController.gd")
 const MetaProgressScript = preload("res://MetaProgress.gd")
+const VisualCatalogScript = preload("res://VisualCatalog.gd")
 
 @onready var piles: Node2D = $Piles
 @onready var hud_layer: CanvasLayer = $HudLayer
@@ -18,6 +19,7 @@ const MetaProgressScript = preload("res://MetaProgress.gd")
 @onready var pause_layer: CanvasLayer = $PauseLayer
 @onready var map_layer = $MapLayer
 @onready var deck_manager: DeckManager = $DeckManager
+@onready var gameplay_background: Sprite2D = $GameplayBackground
 
 @onready var hud_menu_button: Button = $HudLayer/TopPanel/MenuButton
 @onready var hud_finish_room_button: Button = $HudLayer/TopPanel/FinishRoomButton
@@ -102,7 +104,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _show_main_menu() -> void:
+	AudioDirector.play_music("menu")
+	_apply_layer_background(menu_layer, "menu")
 	deck_manager.set_round_paused(false)
+	gameplay_background.visible = false
 	piles.visible = false
 	hud_layer.visible = false
 	menu_layer.visible = true
@@ -116,7 +121,10 @@ func _show_main_menu() -> void:
 
 
 func _show_shelter(info_text: String = "") -> void:
+	AudioDirector.play_music("shelter")
+	_apply_layer_background(shelter_layer, "shelter")
 	deck_manager.set_round_paused(false)
+	gameplay_background.visible = false
 	piles.visible = false
 	hud_layer.visible = false
 	menu_layer.visible = false
@@ -135,6 +143,9 @@ func _show_shelter(info_text: String = "") -> void:
 
 
 func _show_draft() -> void:
+	AudioDirector.play_sfx("button")
+	_apply_layer_background(draft_layer, "shelter")
+	gameplay_background.visible = false
 	menu_layer.visible = false
 	shelter_layer.visible = false
 	end_layer.visible = false
@@ -184,7 +195,10 @@ func _start_game(selected_choice_index: int) -> void:
 
 
 func _show_map_screen(info_text: String = "") -> void:
+	AudioDirector.play_music("map")
+	_apply_layer_background(map_layer, "map")
 	deck_manager.set_round_paused(false)
+	gameplay_background.visible = false
 	piles.visible = false
 	hud_layer.visible = false
 	menu_layer.visible = false
@@ -199,6 +213,9 @@ func _show_map_screen(info_text: String = "") -> void:
 
 
 func _show_reward_screen(summary: Dictionary) -> void:
+	AudioDirector.play_music("reward")
+	AudioDirector.play_sfx("reward")
+	_apply_layer_background(reward_layer, "reward")
 	reward_layer.visible = true
 	hud_layer.visible = true
 	draft_layer.visible = false
@@ -235,6 +252,8 @@ func _show_reward_screen(summary: Dictionary) -> void:
 
 
 func _show_end_screen(summary: Dictionary) -> void:
+	AudioDirector.play_music("end")
+	_apply_layer_background(end_layer, "end")
 	end_layer.visible = true
 	hud_layer.visible = true
 	draft_layer.visible = false
@@ -303,6 +322,7 @@ func _show_pause_menu() -> void:
 	if not deck_manager.round_active:
 		return
 
+	AudioDirector.play_sfx("button")
 	deck_manager.set_round_paused(true)
 	pause_layer.visible = true
 	_update_pause_ui()
@@ -422,26 +442,32 @@ func _exit_game() -> void:
 
 
 func _on_start_button_pressed() -> void:
+	AudioDirector.play_sfx("button")
 	_show_shelter()
 
 
 func _on_exit_button_pressed() -> void:
+	AudioDirector.play_sfx("button")
 	_exit_game()
 
 
 func _on_title_menu_button_pressed() -> void:
+	AudioDirector.play_sfx("button")
 	_show_main_menu()
 
 
 func _on_tower_button_pressed() -> void:
+	AudioDirector.play_sfx("button")
 	_show_draft()
 
 
 func _on_inventory_button_pressed() -> void:
+	AudioDirector.play_sfx("button")
 	_update_shelter_ui("Шкаф реликвий остаётся вне меты, но run-каркас уже поддерживает выдачу реликвий в легендарных палатах. Следующий шаг здесь — постоянный каталог трофеев и визуальный инвентарь.")
 
 
 func _on_upgrade_button_pressed(index: int) -> void:
+	AudioDirector.play_sfx("button")
 	var upgrade_ids: Array[String] = ["starting_charge", "fog_ward", "gold_cache", "memory_loom", "seal_study", "legend_path"]
 	if index < 0 or index >= upgrade_ids.size():
 		return
@@ -459,6 +485,7 @@ func _on_draft_button_pressed(index: int) -> void:
 	if index >= current_draft_choices.size():
 		return
 
+	AudioDirector.play_sfx("button")
 	_start_game(index)
 
 
@@ -466,6 +493,7 @@ func _on_reward_button_pressed(index: int) -> void:
 	if index >= current_reward_choices.size():
 		return
 
+	AudioDirector.play_sfx("button")
 	run_controller.apply_reward(current_reward_choices[index], deck_manager.run_state)
 	reward_layer.visible = false
 	current_reward_choices.clear()
@@ -473,10 +501,12 @@ func _on_reward_button_pressed(index: int) -> void:
 
 
 func _on_retry_button_pressed() -> void:
+	AudioDirector.play_sfx("button")
 	_show_draft()
 
 
 func _on_menu_button_pressed() -> void:
+	AudioDirector.play_sfx("button")
 	_show_shelter(last_shelter_notice)
 
 
@@ -485,15 +515,18 @@ func _on_hud_menu_button_pressed() -> void:
 
 
 func _on_finish_room_button_pressed() -> void:
+	AudioDirector.play_sfx("button")
 	deck_manager.finish_completed_room_now()
 	_update_finish_room_button()
 
 
 func _on_resume_button_pressed() -> void:
+	AudioDirector.play_sfx("button")
 	_resume_from_pause()
 
 
 func _on_pause_shelter_button_pressed() -> void:
+	AudioDirector.play_sfx("button")
 	var penalty_data := _calculate_abandon_penalty()
 	var banked := _bank_run_memory(int(penalty_data.get("lost_shards", 0)))
 	var notice: String
@@ -510,6 +543,7 @@ func _on_pause_shelter_button_pressed() -> void:
 
 
 func _on_pause_quit_button_pressed() -> void:
+	AudioDirector.play_sfx("button")
 	_exit_game()
 
 
@@ -519,6 +553,7 @@ func _on_map_room_selected(node_id: String) -> void:
 		return
 
 	current_room_definition = room_definition
+	_apply_gameplay_background(_get_room_background_key(current_room_definition))
 	piles.visible = true
 	hud_layer.visible = true
 	menu_layer.visible = false
@@ -528,6 +563,8 @@ func _on_map_room_selected(node_id: String) -> void:
 	end_layer.visible = false
 	pause_layer.visible = false
 	map_layer.visible = false
+	AudioDirector.play_sfx("map_select")
+	AudioDirector.play_room_music(String(current_room_definition.get("biome_id", "")))
 	deck_manager.start_next_room(current_room_definition)
 	_update_finish_room_button()
 
@@ -535,6 +572,7 @@ func _on_map_room_selected(node_id: String) -> void:
 func _on_round_finished(summary: Dictionary) -> void:
 	var result: String = String(summary.get("result", "loss"))
 	if result == "room_complete" or result == "perfect_clear":
+		AudioDirector.play_sfx("room_complete")
 		var success_summary := _apply_room_clear_memory(summary)
 		run_controller.complete_current_room()
 		if not run_controller.is_run_complete():
@@ -551,6 +589,7 @@ func _on_round_finished(summary: Dictionary) -> void:
 		return
 
 	var failure_summary := summary.duplicate(true)
+	AudioDirector.play_sfx("room_fail")
 	var consolation := _calculate_consolation_memory(summary)
 	if consolation > 0:
 		deck_manager.run_state.add_memory_shards(consolation)
@@ -580,8 +619,78 @@ func _update_finish_room_button() -> void:
 	hud_finish_room_button.visible = can_finish_now
 
 
+func _apply_layer_background(layer: CanvasLayer, background_key: String) -> void:
+	var texture: Texture2D = VisualCatalogScript.get_background(background_key)
+	var texture_rect := layer.get_node_or_null("AssetBackground") as TextureRect
+	if texture_rect == null:
+		texture_rect = TextureRect.new()
+		texture_rect.name = "AssetBackground"
+		texture_rect.anchor_right = 1.0
+		texture_rect.anchor_bottom = 1.0
+		texture_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		texture_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		layer.add_child(texture_rect)
+		layer.move_child(texture_rect, min(1, layer.get_child_count() - 1))
+
+	var color_background := _find_first_color_rect(layer)
+	if texture == null:
+		texture_rect.visible = false
+		if color_background != null:
+			color_background.visible = true
+		return
+
+	texture_rect.texture = texture
+	texture_rect.visible = true
+	if color_background != null:
+		color_background.visible = false
+
+
+func _apply_gameplay_background(background_key: String) -> void:
+	var texture: Texture2D = VisualCatalogScript.get_background(background_key)
+	if texture == null:
+		gameplay_background.visible = false
+		return
+
+	gameplay_background.texture = texture
+	gameplay_background.centered = true
+	gameplay_background.visible = true
+	_resize_gameplay_background()
+
+
+func _resize_gameplay_background() -> void:
+	if gameplay_background == null or gameplay_background.texture == null:
+		return
+
+	var viewport_size := get_viewport_rect().size
+	var texture_size := gameplay_background.texture.get_size()
+	if texture_size.x <= 0.0 or texture_size.y <= 0.0:
+		return
+
+	gameplay_background.position = viewport_size * 0.5
+	var scale_factor: float = max(viewport_size.x / texture_size.x, viewport_size.y / texture_size.y)
+	gameplay_background.scale = Vector2.ONE * scale_factor
+
+
+func _find_first_color_rect(root: Node) -> ColorRect:
+	for child in root.get_children():
+		if child is ColorRect:
+			return child as ColorRect
+	return null
+
+
+func _get_room_background_key(room_definition: Dictionary) -> String:
+	match String(room_definition.get("biome_id", "")):
+		"archive":
+			return "archive"
+		"throne":
+			return "throne"
+		_:
+			return "garden"
+
+
 func _update_layout() -> void:
 	var viewport_size := get_viewport_rect().size
+	_resize_gameplay_background()
 	piles.position.x = max(0.0, (viewport_size.x - DESIGN_WIDTH) / 2.0)
 	var top_panel := hud_layer.get_node_or_null("TopPanel") as Control
 	if top_panel != null:

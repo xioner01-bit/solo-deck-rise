@@ -11,9 +11,14 @@ config_version=5
 [application]
 
 config/name="SOLO DECK: RISE"
+config/version="0.1.0"
 run/main_scene="uid://dvwdcr6qqyvlp"
 config/features=PackedStringArray("4.6", "Mobile")
 config/icon="res://icon.svg"
+
+[autoload]
+
+AudioDirector="*res://AudioDirector.gd"
 
 [display]
 
