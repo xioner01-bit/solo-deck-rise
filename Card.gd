@@ -14,6 +14,7 @@ static var next_uid := 1
 
 var card_uid := 0
 var is_face_up := false
+var is_corrupted := false
 var preview_face_up := false
 var color_override := ""
 
@@ -44,6 +45,12 @@ func get_texture_path() -> String:
 
 func set_face_up(value: bool) -> void:
 	is_face_up = value
+	if is_inside_tree():
+		update_visual()
+
+
+func set_corrupted(value: bool) -> void:
+	is_corrupted = value
 	if is_inside_tree():
 		update_visual()
 
@@ -81,6 +88,8 @@ func update_visual() -> void:
 			sprite.modulate = Color(0.82, 0.9, 1.0, 1.0)
 		_:
 			sprite.modulate = Color.WHITE
+	if is_corrupted and (is_face_up or preview_face_up):
+		sprite.modulate = sprite.modulate.lerp(Color(0.55, 0.2, 0.85, 1.0), 0.38)
 
 
 func contains_global_point(point: Vector2) -> bool:

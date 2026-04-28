@@ -4,9 +4,12 @@ class_name DeckManager
 signal round_won(summary)
 signal round_lost(summary)
 signal consonance_leveled(level: int)
+signal combo_multiplier_changed(multiplier: float)
+signal path_synergy_triggered(synergy_id: String, data: Dictionary)
 
 const DEFAULT_DRAW_COUNT := 3
 const MAX_HISTORY := 64
+const CORRUPTED_FOG_GROWTH_BONUS := 0.20
 const RunState = preload("res://RunState.gd")
 const SolitaireRules = preload("res://SolitaireRules.gd")
 const RoomControllerScript = preload("res://RoomController.gd")
@@ -51,6 +54,7 @@ var history_stack: Array[Dictionary] = []
 var round_active := false
 var round_paused := false
 var last_reported_second := -1
+var current_room_corruption_chance := 0.0
 
 @onready var board_root: Node = get_parent()
 @onready var removed_zone: Node = get_node_or_null(removed_zone_path)
@@ -133,6 +137,7 @@ func initialize_run(selected_ability_ids: Array[String], run_modifiers: Dictiona
 	run_state = RunState.new()
 	var resolved_abilities := selected_ability_ids.duplicate()
 	run_state.reset_for_new_round(resolved_abilities, run_modifiers, seal_passive_ids)
+	_connect_run_state_signals()
 	update_ui("Поход начат. Выбери зал на карте башни.")
 
 
@@ -158,6 +163,7 @@ func _start_room(room_definition: Dictionary = {}) -> void:
 	target_mode_message = ""
 	room_controller = RoomControllerScript.new()
 	room_controller.start_room(room_definition if not room_definition.is_empty() else RoomControllerScript.DEFAULT_ROOM)
+	current_room_corruption_chance = float(room_definition.get("corruption_chance", 0.0))
 	deck.clear()
 	create_deck()
 	shuffle_deck()
@@ -247,6 +253,13 @@ func connect_ui() -> void:
 			var fallback_callable := Callable(self, "_on_ability_button_pressed").bind(i)
 			if not fallback_button.pressed.is_connected(fallback_callable):
 				fallback_button.pressed.connect(fallback_callable)
+
+
+func _connect_run_state_signals() -> void:
+	if not run_state.combo_multiplier_changed.is_connected(_on_run_combo_multiplier_changed):
+		run_state.combo_multiplier_changed.connect(_on_run_combo_multiplier_changed)
+	if not run_state.path_synergy_triggered.is_connected(_on_run_path_synergy_triggered):
+		run_state.path_synergy_triggered.connect(_on_run_path_synergy_triggered)
 
 
 func bind_ui_nodes() -> void:
@@ -347,6 +360,8 @@ func create_deck() -> void:
 		for rank in range(1, 14):
 			var card := card_scene.instantiate() as Card
 			card.setup(suit, rank)
+			if randf() < current_room_corruption_chance:
+				card.set_corrupted(true)
 			deck.append(card)
 
 
@@ -452,9 +467,8 @@ func commit_drag(target_pile: Pile) -> void:
 	var message := "Ход выполнен."
 	if target_pile.pile_type == Pile.PileType.FOUNDATION:
 		AudioDirector.play_sfx("foundation")
-		var foundation_result := run_state.register_foundation_cards(moved_count)
 		var room_result: Dictionary = room_controller.register_foundation_cards(moved_count)
-		_register_consonance_xp(room_result)
+		var foundation_result := _register_foundation_cards_moved(dragged_cards, room_result)
 		message = "Foundation +%d очков, +%d Благодати, +%d Созвучия, %s." % [
 			foundation_result["score_gained"],
 			foundation_result["gold_gained"],
@@ -463,6 +477,12 @@ func commit_drag(target_pile: Pile) -> void:
 		]
 		if foundation_result["new_charge"]:
 			message += " Получен новый заряд."
+		if bool(foundation_result.get("cleansed_corruption", false)):
+			message += " Проклятие карты очищено."
+		if int(foundation_result.get("order_diamond_bonus", 0)) > 0:
+			message += " Порядок Бубен: +%d Благодати." % int(foundation_result["order_diamond_bonus"])
+		if bool(foundation_result.get("will_spade_refund", false)):
+			message += " Воля Пик вернула заряд."
 	elif target_pile.pile_type == Pile.PileType.TABLEAU:
 		AudioDirector.play_sfx("card_move")
 		var tableau_result: Dictionary = room_controller.register_tableau_move()
@@ -470,8 +490,8 @@ func commit_drag(target_pile: Pile) -> void:
 		if tableau_result["consonance_gained"] > 0:
 			message = "Узор укреплён: +%d Созвучия." % tableau_result["consonance_gained"]
 
-	var revealed := drag_origin_pile.reveal_top_card()
-	if revealed:
+	var reveal_data := _reveal_top_card_with_synergy(drag_origin_pile)
+	if bool(reveal_data.get("revealed", false)):
 		AudioDirector.play_sfx("card_reveal")
 		run_state.add_score(5)
 		var reveal_result: Dictionary = room_controller.register_hidden_reveal()
@@ -480,6 +500,8 @@ func commit_drag(target_pile: Pile) -> void:
 			reveal_result["consonance_gained"],
 			_format_fog_delta(int(reveal_result["fog_gained"]))
 		]
+		if int(reveal_data.get("fog_limit_bonus", 0)) > 0:
+			message += " Взор Червей: лимит Тумана +%d." % int(reveal_data["fog_limit_bonus"])
 
 	clear_all_highlights()
 	clear_drag_state()
@@ -572,9 +594,15 @@ func draw_from_stock() -> void:
 	stock_pile.update_layout()
 	AudioDirector.play_sfx("card_draw")
 	run_state.register_move(-1)
-	var room_result: Dictionary = room_controller.register_stock_draw(draw_count)
+	run_state.reset_combo_multiplier()
+	var corrupted_count := _count_face_up_corrupted_tableau_cards()
+	var fog_multiplier := _get_corrupted_fog_multiplier(corrupted_count)
+	var room_result: Dictionary = room_controller.register_stock_draw(draw_count, fog_multiplier)
 	check_for_loss()
-	update_ui("Открыто %d карты из stock. Туман +%d." % [draw_count, room_result["fog_gained"]])
+	var message := "Открыто %d карты из stock. Туман +%d." % [draw_count, room_result["fog_gained"]]
+	if corrupted_count > 0:
+		message += " Проклятые карты усилили Туман x%.1f." % fog_multiplier
+	update_ui(message)
 
 
 func reset_stock() -> void:
@@ -589,9 +617,15 @@ func reset_stock() -> void:
 	waste_pile.update_layout()
 	AudioDirector.play_sfx("card_draw")
 	run_state.register_move(-15)
-	var room_result: Dictionary = room_controller.register_stock_recycle()
+	run_state.reset_combo_multiplier()
+	var corrupted_count := _count_face_up_corrupted_tableau_cards()
+	var fog_multiplier := _get_corrupted_fog_multiplier(corrupted_count)
+	var room_result: Dictionary = room_controller.register_stock_recycle(fog_multiplier)
 	check_for_loss()
-	update_ui("Waste возвращён в stock. Туман +%d." % room_result["fog_gained"])
+	var message := "Waste возвращён в stock. Туман +%d." % room_result["fog_gained"]
+	if corrupted_count > 0:
+		message += " Проклятые карты усилили Туман x%.1f." % fog_multiplier
+	update_ui(message)
 
 
 func try_auto_move_to_foundation(card: Card, source_pile: Pile) -> bool:
@@ -605,11 +639,16 @@ func try_auto_move_to_foundation(card: Card, source_pile: Pile) -> bool:
 
 	var foundation_result := _execute_foundation_move(card, source_pile, target_pile)
 	check_for_room_completion()
-	update_ui("Автоход в foundation: +%d Благодати, +%d Созвучия, %s." % [
+	var message := "Автоход в foundation: +%d Благодати, +%d Созвучия, %s." % [
 		foundation_result["gold_gained"],
 		foundation_result["room_consonance_gained"],
 		_format_fog_delta(int(foundation_result["room_fog_gained"]))
-	])
+	]
+	if bool(foundation_result.get("cleansed_corruption", false)):
+		message += " Проклятие карты очищено."
+	if bool(foundation_result.get("will_spade_refund", false)):
+		message += " Воля Пик вернула заряд."
+	update_ui(message)
 	return true
 
 
@@ -827,7 +866,11 @@ func update_ui(message: String = "") -> void:
 		]
 
 	if charges_label != null:
-		charges_label.text = "Заряды: %d    Foundation: %d/52" % [run_state.ability_charges, _count_foundation_cards()]
+		charges_label.text = "Заряды: %d    Foundation: %d/52    Комбо: x%.1f" % [
+			run_state.ability_charges,
+			_count_foundation_cards(),
+			run_state.combo_multiplier
+		]
 
 	if room_label != null:
 		room_label.text = "%s\n%s" % [room_controller.room_title, room_controller.room_description]
@@ -913,14 +956,90 @@ func _refresh_path_passives() -> void:
 	path_passive_label.text = "Пассивки путей: %s" % "  |  ".join(parts)
 
 
-func _register_consonance_xp(room_result: Dictionary) -> void:
+func _register_consonance_xp(room_result: Dictionary) -> Dictionary:
 	var gained := int(room_result.get("consonance_gained", 0))
 	if gained <= 0:
-		return
+		return {}
 
 	var level_result := run_state.register_consonance_gain(gained)
 	if int(level_result.get("levels_gained", 0)) > 0:
 		consonance_leveled.emit(run_state.consonance_level)
+	return level_result
+
+
+func _register_foundation_cards_moved(cards: Array[Card], room_result: Dictionary) -> Dictionary:
+	var combined := {
+		"new_charge": false,
+		"gold_gained": 0,
+		"score_gained": 0,
+		"cleansed_corruption": false,
+		"order_diamond_bonus": 0,
+		"will_spade_refund": false
+	}
+
+	for card in cards:
+		run_state.register_foundation_combo_step()
+		var foundation_result := run_state.register_foundation_card(card.suit)
+		combined["new_charge"] = bool(combined["new_charge"]) or bool(foundation_result.get("new_charge", false))
+		combined["gold_gained"] = int(combined["gold_gained"]) + int(foundation_result.get("gold_gained", 0))
+		combined["score_gained"] = int(combined["score_gained"]) + int(foundation_result.get("score_gained", 0))
+		combined["order_diamond_bonus"] = int(combined["order_diamond_bonus"]) + int(foundation_result.get("order_diamond_bonus", 0))
+		combined["will_spade_refund"] = bool(combined["will_spade_refund"]) or bool(foundation_result.get("will_spade_refund", false))
+		if card.is_corrupted:
+			card.set_corrupted(false)
+			combined["cleansed_corruption"] = true
+
+	var xp_result := _register_consonance_xp(room_result)
+	combined["xp_gained"] = int(xp_result.get("xp_gained", 0))
+	combined["combo_multiplier"] = run_state.combo_multiplier
+	return combined
+
+
+func _reveal_top_card_with_synergy(pile: Pile) -> Dictionary:
+	var result := {
+		"revealed": false,
+		"fog_limit_bonus": 0
+	}
+	if pile == null:
+		return result
+
+	var hidden_card := pile.get_top_card()
+	if hidden_card == null or hidden_card.is_face_up:
+		return result
+
+	if not pile.reveal_top_card():
+		return result
+
+	result["revealed"] = true
+	var synergy_data := run_state.get_reveal_synergy(hidden_card.suit)
+	if not synergy_data.is_empty():
+		var fog_limit_bonus := int(synergy_data.get("fog_limit_bonus", 0))
+		if fog_limit_bonus > 0:
+			room_controller.add_fog_limit(fog_limit_bonus)
+			result["fog_limit_bonus"] = fog_limit_bonus
+			run_state.emit_reveal_synergy(synergy_data)
+	return result
+
+
+func _count_face_up_corrupted_tableau_cards() -> int:
+	var count := 0
+	for pile in tableau_piles:
+		for card in pile.cards:
+			if card.is_face_up and card.is_corrupted:
+				count += 1
+	return count
+
+
+func _get_corrupted_fog_multiplier(corrupted_count: int) -> float:
+	return 1.0 + float(max(0, corrupted_count)) * CORRUPTED_FOG_GROWTH_BONUS
+
+
+func _on_run_combo_multiplier_changed(multiplier: float) -> void:
+	combo_multiplier_changed.emit(multiplier)
+
+
+func _on_run_path_synergy_triggered(synergy_id: String, data: Dictionary) -> void:
+	path_synergy_triggered.emit(synergy_id, data)
 
 
 func _refresh_learned_ability_icons() -> void:
@@ -1227,7 +1346,7 @@ func _apply_shadow_pocket(card: Card, source_pile: Pile) -> bool:
 	_push_history()
 	var moved_cards := source_pile.extract_cards_from(card)
 	reserve_pile.add_cards(moved_cards)
-	source_pile.reveal_top_card()
+	_reveal_top_card_with_synergy(source_pile)
 	update_ui("Карта убрана в резерв.")
 	return true
 
@@ -1274,11 +1393,12 @@ func _apply_sacrifice(card: Card, source_pile: Pile) -> bool:
 	_push_history()
 	var moved_cards := source_pile.extract_cards_from(card)
 	for removed_card in moved_cards:
+		removed_card.set_corrupted(false)
 		if removed_zone != null:
 			removed_card.reparent(removed_zone)
 			removed_card.visible = false
 
-	source_pile.reveal_top_card()
+	_reveal_top_card_with_synergy(source_pile)
 	_execute_foundation_move(candidate["card"], candidate["source"], candidate["target"], false)
 	update_ui("Карта принесена в жертву, другая карта отправлена в foundation.")
 	return true
@@ -1332,15 +1452,15 @@ func _execute_foundation_move(card: Card, source: Pile, target: Pile, save_histo
 	target.add_cards(moved_cards)
 	AudioDirector.play_sfx("foundation")
 	run_state.register_move(10)
-	var foundation_result := run_state.register_foundation_cards(1)
 	var room_result: Dictionary = room_controller.register_foundation_cards(1)
-	_register_consonance_xp(room_result)
-	var revealed := source.reveal_top_card()
-	if revealed:
+	var foundation_result := _register_foundation_cards_moved(moved_cards, room_result)
+	var reveal_data := _reveal_top_card_with_synergy(source)
+	if bool(reveal_data.get("revealed", false)):
 		AudioDirector.play_sfx("card_reveal")
 		run_state.add_score(5)
 		var reveal_result: Dictionary = room_controller.register_hidden_reveal()
 		_register_consonance_xp(reveal_result)
+		foundation_result["reveal_fog_limit_bonus"] = int(reveal_data.get("fog_limit_bonus", 0))
 	foundation_result["room_consonance_gained"] = room_result["consonance_gained"]
 	foundation_result["room_fog_gained"] = room_result["fog_gained"]
 	return foundation_result
@@ -1454,7 +1574,8 @@ func create_snapshot() -> Dictionary:
 				"id": _card_id(card),
 				"face_up": card.is_face_up,
 				"rank": card.rank,
-				"color_override": card.color_override
+				"color_override": card.color_override,
+				"is_corrupted": card.is_corrupted
 			})
 		piles_data[pile.name] = pile_cards
 
@@ -1467,7 +1588,8 @@ func create_snapshot() -> Dictionary:
 					"id": _card_id(removed_card),
 					"face_up": removed_card.is_face_up,
 					"rank": removed_card.rank,
-					"color_override": removed_card.color_override
+					"color_override": removed_card.color_override,
+					"is_corrupted": removed_card.is_corrupted
 				})
 
 	return {
@@ -1504,6 +1626,7 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 			card.clear_preview()
 			card.set_rank(int(card_data.get("rank", card.rank)))
 			card.set_color_override(String(card_data.get("color_override", "")))
+			card.set_corrupted(bool(card_data.get("is_corrupted", card.is_corrupted)))
 			card.set_face_up(bool(card_data.get("face_up", false)))
 			rebuilt_cards.append(card)
 		pile.add_cards(rebuilt_cards)
@@ -1517,6 +1640,7 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 			removed_card.reparent(removed_zone)
 			removed_card.set_rank(int(removed_card_data.get("rank", removed_card.rank)))
 			removed_card.set_color_override(String(removed_card_data.get("color_override", "")))
+			removed_card.set_corrupted(bool(removed_card_data.get("is_corrupted", removed_card.is_corrupted)))
 			removed_card.set_face_up(bool(removed_card_data.get("face_up", false)))
 			removed_card.visible = false
 

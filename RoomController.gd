@@ -73,16 +73,20 @@ func register_tableau_move() -> Dictionary:
 	return _apply_progress(tableau_consonance, 0)
 
 
-func register_stock_draw(count: int) -> Dictionary:
-	return _apply_progress(0, count * draw_fog)
+func register_stock_draw(count: int, fog_multiplier: float = 1.0) -> Dictionary:
+	return _apply_progress(0, _scale_fog_growth(count * draw_fog, fog_multiplier))
 
 
-func register_stock_recycle() -> Dictionary:
-	return _apply_progress(0, recycle_fog)
+func register_stock_recycle(fog_multiplier: float = 1.0) -> Dictionary:
+	return _apply_progress(0, _scale_fog_growth(recycle_fog, fog_multiplier))
 
 
 func register_perfect_clear() -> Dictionary:
 	return _apply_progress(perfect_clear_bonus, 0)
+
+
+func add_fog_limit(amount: int) -> void:
+	fog_limit = max(1, fog_limit + amount)
 
 
 func can_continue() -> bool:
@@ -161,3 +165,9 @@ func _apply_progress(consonance_delta: int, fog_delta: int) -> Dictionary:
 		result["failed_now"] = true
 
 	return result
+
+
+func _scale_fog_growth(fog_delta: int, multiplier: float) -> int:
+	if fog_delta <= 0:
+		return fog_delta
+	return int(ceil(float(fog_delta) * max(1.0, multiplier)))

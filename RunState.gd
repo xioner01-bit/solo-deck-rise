@@ -1,6 +1,9 @@
 extends RefCounted
 class_name RunState
 
+signal combo_multiplier_changed(multiplier: float)
+signal path_synergy_triggered(synergy_id: String, data: Dictionary)
+
 const FOUNDATION_STEP := 5
 const BASE_MAX_CONSONANCE_LEVEL := 10
 const CONSONANCE_LEVEL_CAPS := [40, 65, 95, 130, 170, 215, 265, 320, 380]
@@ -362,6 +365,7 @@ var memory_shards := 0
 var consonance_level := 1
 var consonance_xp := 0
 var max_consonance_level := BASE_MAX_CONSONANCE_LEVEL
+var combo_multiplier := 1.0
 var moves := 0
 var elapsed_seconds := 0.0
 var selected_abilities: Array[String] = []
@@ -424,6 +428,7 @@ func reset_for_new_round(selected_ability_ids: Array[String], run_modifiers: Dic
 	consonance_level = 1
 	consonance_xp = 0
 	max_consonance_level = BASE_MAX_CONSONANCE_LEVEL
+	combo_multiplier = 1.0
 	moves = 0
 	elapsed_seconds = 0.0
 	selected_abilities = selected_ability_ids.duplicate()
@@ -452,26 +457,40 @@ func reset_for_new_round(selected_ability_ids: Array[String], run_modifiers: Dic
 	max_consonance_level = BASE_MAX_CONSONANCE_LEVEL + int(passive_modifiers.get("max_consonance_level_bonus", 0))
 
 
-func register_foundation_cards(count: int) -> Dictionary:
+func register_foundation_card(card_suit: String = "") -> Dictionary:
 	var result := {
 		"new_charge": false,
 		"gold_gained": 0,
-		"score_gained": 0
+		"score_gained": 0,
+		"combo_multiplier": combo_multiplier,
+		"order_diamond_bonus": 0,
+		"will_spade_refund": false
 	}
-	if count <= 0:
-		return result
-
-	var charges_before := ability_charges
-	foundation_cards_played += count
-	var charge_step := FOUNDATION_STEP - int(passive_modifiers.get("foundation_charge_bonus", 0))
-	charge_step = max(1, charge_step)
-	ability_charges = int(foundation_cards_played / charge_step)
-	result["new_charge"] = ability_charges > charges_before
+	var charge_step: int = FOUNDATION_STEP - int(passive_modifiers.get("foundation_charge_bonus", 0))
+	charge_step = maxi(1, charge_step)
+	var foundation_charges_before := int(floor(float(foundation_cards_played) / float(charge_step)))
+	foundation_cards_played += 1
+	var foundation_charges_after := int(floor(float(foundation_cards_played) / float(charge_step)))
+	var new_charges: int = maxi(0, foundation_charges_after - foundation_charges_before)
+	if new_charges > 0:
+		ability_charges += new_charges
+	result["new_charge"] = new_charges > 0
 
 	var bonus_multiplier := 3 if golden_rush_remaining > 0 else 1
-	var gold_gained := count * bonus_multiplier
-	gold_gained += count * int(passive_modifiers.get("foundation_gold_bonus", 0))
-	var score_gained := count * 10
+	var gold_gained := 1 * bonus_multiplier
+	gold_gained += int(passive_modifiers.get("foundation_gold_bonus", 0))
+	if _has_selected_path("order") and card_suit == "diamonds":
+		var order_bonus: int = max(1, int(ceil(float(gold_gained) * 0.05)))
+		gold_gained += order_bonus
+		result["order_diamond_bonus"] = order_bonus
+		path_synergy_triggered.emit("order_diamonds", {"gold_bonus": order_bonus})
+
+	if _has_selected_path("will") and card_suit == "spades" and randf() < 0.05:
+		ability_charges += 1
+		result["will_spade_refund"] = true
+		path_synergy_triggered.emit("will_spades", {"charges_refunded": 1})
+
+	var score_gained := 10
 
 	gold += gold_gained
 	score += score_gained
@@ -479,9 +498,43 @@ func register_foundation_cards(count: int) -> Dictionary:
 	result["score_gained"] = score_gained
 
 	if golden_rush_remaining > 0:
-		golden_rush_remaining = max(0, golden_rush_remaining - count)
+		golden_rush_remaining = max(0, golden_rush_remaining - 1)
 
 	return result
+
+
+func register_foundation_cards(count: int) -> Dictionary:
+	var combined := {
+		"new_charge": false,
+		"gold_gained": 0,
+		"score_gained": 0,
+		"combo_multiplier": combo_multiplier,
+		"order_diamond_bonus": 0,
+		"will_spade_refund": false
+	}
+	for i in range(max(0, count)):
+		var result := register_foundation_card()
+		combined["new_charge"] = bool(combined["new_charge"]) or bool(result.get("new_charge", false))
+		combined["gold_gained"] = int(combined["gold_gained"]) + int(result.get("gold_gained", 0))
+		combined["score_gained"] = int(combined["score_gained"]) + int(result.get("score_gained", 0))
+		combined["order_diamond_bonus"] = int(combined["order_diamond_bonus"]) + int(result.get("order_diamond_bonus", 0))
+		combined["will_spade_refund"] = bool(combined["will_spade_refund"]) or bool(result.get("will_spade_refund", false))
+	combined["combo_multiplier"] = combo_multiplier
+	return combined
+
+
+func register_foundation_combo_step() -> float:
+	combo_multiplier = snappedf(combo_multiplier + 0.1, 0.01)
+	combo_multiplier_changed.emit(combo_multiplier)
+	return combo_multiplier
+
+
+func reset_combo_multiplier() -> bool:
+	if is_equal_approx(combo_multiplier, 1.0):
+		return false
+	combo_multiplier = 1.0
+	combo_multiplier_changed.emit(combo_multiplier)
+	return true
 
 
 func register_move(score_delta: int = 0) -> void:
@@ -513,7 +566,7 @@ func register_consonance_gain(amount: int) -> Dictionary:
 		return result
 
 	var percent_bonus := int(passive_modifiers.get("consonance_xp_percent", 0))
-	var xp_gained := int(ceil(float(amount) * (100.0 + float(percent_bonus)) / 100.0))
+	var xp_gained := int(ceil(float(amount) * combo_multiplier * (100.0 + float(percent_bonus)) / 100.0))
 	consonance_xp += xp_gained
 	result["xp_gained"] = xp_gained
 
@@ -547,6 +600,21 @@ func spend_charges(amount: int) -> bool:
 
 	ability_charges -= amount
 	return true
+
+
+func get_reveal_synergy(card_suit: String) -> Dictionary:
+	if _has_selected_path("sight") and card_suit == "hearts":
+		return {
+			"synergy_id": "sight_hearts",
+			"fog_limit_bonus": 2
+		}
+	return {}
+
+
+func emit_reveal_synergy(synergy_data: Dictionary) -> void:
+	if synergy_data.is_empty():
+		return
+	path_synergy_triggered.emit(String(synergy_data.get("synergy_id", "")), synergy_data.duplicate(true))
 
 
 func progress_to_next_charge() -> int:
@@ -695,6 +763,7 @@ func serialize() -> Dictionary:
 		"consonance_level": consonance_level,
 		"consonance_xp": consonance_xp,
 		"max_consonance_level": max_consonance_level,
+		"combo_multiplier": combo_multiplier,
 		"moves": moves,
 		"elapsed_seconds": elapsed_seconds,
 		"selected_abilities": selected_abilities.duplicate(),
@@ -722,6 +791,7 @@ func deserialize(data: Dictionary) -> void:
 	consonance_level = int(data.get("consonance_level", 1))
 	consonance_xp = int(data.get("consonance_xp", 0))
 	max_consonance_level = int(data.get("max_consonance_level", BASE_MAX_CONSONANCE_LEVEL))
+	combo_multiplier = float(data.get("combo_multiplier", 1.0))
 	moves = int(data.get("moves", 0))
 	elapsed_seconds = float(data.get("elapsed_seconds", 0.0))
 	selected_abilities = Array(data.get("selected_abilities", [])).duplicate()
@@ -737,3 +807,11 @@ func deserialize(data: Dictionary) -> void:
 	slot_upgrades = Dictionary(data.get("slot_upgrades", slot_upgrades)).duplicate(true)
 	passive_modifiers = Dictionary(data.get("passive_modifiers", {})).duplicate(true)
 	current_biome_id = String(data.get("current_biome_id", ""))
+
+
+func _has_selected_path(slot_id: String) -> bool:
+	for passive_id in selected_seal_passive_ids:
+		var data: Dictionary = SEAL_PASSIVE_DEFS.get(passive_id, {})
+		if String(data.get("slot", "")) == slot_id:
+			return true
+	return false

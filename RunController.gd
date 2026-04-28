@@ -297,6 +297,7 @@ func _project_node_index(node_index: int, source_count: int, target_count: int) 
 func _build_room_definition(run_state, node_data: Dictionary) -> Dictionary:
 	var room_definition: Dictionary = RoomDefinitionScript.build_room_definition(node_data)
 	room_definition["room_index"] = int(node_data.get("depth", 0))
+	room_definition["corruption_chance"] = 0.10
 
 	if base_run_modifiers.has("fog_limit_bonus"):
 		room_definition["fog_limit"] = int(room_definition.get("fog_limit", 0)) + int(base_run_modifiers.get("fog_limit_bonus", 0))
