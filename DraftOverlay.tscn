@@ -1,14 +1,16 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://d3usvjupprys8"]
 
-[node name="DraftLayer" type="CanvasLayer"]
+[node name="DraftLayer" type="CanvasLayer" unique_id=438874266]
 visible = false
 
-[node name="DraftBackground" type="ColorRect" parent="."]
+[node name="DraftBackground" type="ColorRect" parent="." unique_id=602852957]
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 color = Color(0.0313726, 0.0588235, 0.0470588, 0.95)
 
-[node name="DraftPanel" type="Panel" parent="."]
+[node name="DraftPanel" type="Panel" parent="." unique_id=1746328674]
+anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
@@ -18,7 +20,8 @@ offset_top = -470.0
 offset_right = 390.0
 offset_bottom = 470.0
 
-[node name="DraftTitleLabel" type="Label" parent="DraftPanel"]
+[node name="DraftTitleLabel" type="Label" parent="DraftPanel" unique_id=1093762559]
+layout_mode = 0
 offset_left = 40.0
 offset_top = 36.0
 offset_right = 740.0
@@ -27,26 +30,29 @@ theme_override_font_sizes/font_size = 30
 text = "Выбери стартовую способность"
 horizontal_alignment = 1
 
-[node name="DraftButton1" type="Button" parent="DraftPanel"]
+[node name="DraftButton1" type="Button" parent="DraftPanel" unique_id=987603254]
+layout_mode = 0
 offset_left = 50.0
 offset_top = 140.0
 offset_right = 730.0
 offset_bottom = 350.0
-alignment = 0
 text = "Draft 1"
+alignment = 0
 
-[node name="DraftButton2" type="Button" parent="DraftPanel"]
+[node name="DraftButton2" type="Button" parent="DraftPanel" unique_id=1662827863]
+layout_mode = 0
 offset_left = 50.0
 offset_top = 400.0
 offset_right = 730.0
 offset_bottom = 610.0
-alignment = 0
 text = "Draft 2"
+alignment = 0
 
-[node name="DraftButton3" type="Button" parent="DraftPanel"]
+[node name="DraftButton3" type="Button" parent="DraftPanel" unique_id=2056929118]
+layout_mode = 0
 offset_left = 50.0
 offset_top = 660.0
 offset_right = 730.0
 offset_bottom = 870.0
-alignment = 0
 text = "Draft 3"
+alignment = 0

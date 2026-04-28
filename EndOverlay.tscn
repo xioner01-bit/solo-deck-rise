@@ -1,14 +1,16 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://de0nw5rfvx8co"]
 
-[node name="EndLayer" type="CanvasLayer"]
+[node name="EndLayer" type="CanvasLayer" unique_id=1759208255]
 visible = false
 
-[node name="EndBackground" type="ColorRect" parent="."]
+[node name="EndBackground" type="ColorRect" parent="." unique_id=475112223]
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 color = Color(0.02, 0.04, 0.03, 0.88)
 
-[node name="EndPanel" type="Panel" parent="."]
+[node name="EndPanel" type="Panel" parent="." unique_id=2057749203]
+anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
@@ -18,7 +20,8 @@ offset_top = -335.0
 offset_right = 330.0
 offset_bottom = 335.0
 
-[node name="EndTitleLabel" type="Label" parent="EndPanel"]
+[node name="EndTitleLabel" type="Label" parent="EndPanel" unique_id=547723835]
+layout_mode = 0
 offset_left = 40.0
 offset_top = 70.0
 offset_right = 620.0
@@ -27,7 +30,8 @@ theme_override_font_sizes/font_size = 42
 text = "Раунд завершён"
 horizontal_alignment = 1
 
-[node name="EndSummaryLabel" type="Label" parent="EndPanel"]
+[node name="EndSummaryLabel" type="Label" parent="EndPanel" unique_id=1220358803]
+layout_mode = 0
 offset_left = 80.0
 offset_top = 220.0
 offset_right = 580.0
@@ -37,7 +41,8 @@ text = "Сводка"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="RetryButton" type="Button" parent="EndPanel"]
+[node name="RetryButton" type="Button" parent="EndPanel" unique_id=572972403]
+layout_mode = 0
 offset_left = 140.0
 offset_top = 500.0
 offset_right = 520.0
@@ -45,7 +50,8 @@ offset_bottom = 590.0
 theme_override_font_sizes/font_size = 28
 text = "Новый раунд"
 
-[node name="MenuButton" type="Button" parent="EndPanel"]
+[node name="MenuButton" type="Button" parent="EndPanel" unique_id=413881016]
+layout_mode = 0
 offset_left = 140.0
 offset_top = 620.0
 offset_right = 520.0

@@ -82,13 +82,44 @@ func _ready() -> void:
 	deck_manager.round_lost.connect(_on_round_finished)
 	deck_manager.consonance_leveled.connect(_on_consonance_leveled)
 	map_layer.room_selected.connect(_on_map_room_selected)
-	hud_finish_room_button.pressed.connect(_on_finish_room_button_pressed)
 	get_viewport().size_changed.connect(_update_layout)
+	_connect_scene_buttons()
 	_load_font_assets()
 	_apply_loaded_fonts_to_tree(self)
 	_update_layout()
 	_update_shelter_ui()
 	_show_main_menu()
+
+
+func _connect_scene_buttons() -> void:
+	_connect_button(menu_layer.get_node_or_null("MenuPanel/StartButton") as Button, _on_start_button_pressed)
+	_connect_button(menu_layer.get_node_or_null("MenuPanel/ExitButton") as Button, _on_exit_button_pressed)
+	_connect_button(hud_menu_button, _on_hud_menu_button_pressed)
+	_connect_button(hud_finish_room_button, _on_finish_room_button_pressed)
+	_connect_button(shelter_layer.get_node_or_null("HeaderPanel/TitleMenuButton") as Button, _on_title_menu_button_pressed)
+	_connect_button(shelter_layer.get_node_or_null("TowerPanel/TowerButton") as Button, _on_tower_button_pressed)
+	_connect_button(shelter_layer.get_node_or_null("CabinetPanel/InventoryButton") as Button, _on_inventory_button_pressed)
+	_connect_button(end_retry_button, _on_retry_button_pressed)
+	_connect_button(end_menu_button, _on_menu_button_pressed)
+	_connect_button(pause_layer.get_node_or_null("PausePanel/ResumeButton") as Button, _on_resume_button_pressed)
+	_connect_button(pause_layer.get_node_or_null("PausePanel/ShelterButton") as Button, _on_pause_shelter_button_pressed)
+	_connect_button(pause_layer.get_node_or_null("PausePanel/QuitButton") as Button, _on_pause_quit_button_pressed)
+
+	for i in range(shelter_upgrade_buttons.size()):
+		_connect_button(shelter_upgrade_buttons[i], _on_upgrade_button_pressed.bind(i))
+
+	for i in range(draft_buttons.size()):
+		_connect_button(draft_buttons[i], _on_draft_button_pressed.bind(i))
+
+	for i in range(reward_buttons.size()):
+		_connect_button(reward_buttons[i], _on_reward_button_pressed.bind(i))
+
+
+func _connect_button(button: Button, callback: Callable) -> void:
+	if button == null:
+		return
+	if not button.pressed.is_connected(callback):
+		button.pressed.connect(callback)
 
 
 func _process(_delta: float) -> void:
