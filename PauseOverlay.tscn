@@ -13,15 +13,15 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -350.0
-offset_top = -400.0
-offset_right = 350.0
-offset_bottom = 400.0
+offset_left = -620.0
+offset_top = -300.0
+offset_right = 620.0
+offset_bottom = 300.0
 
 [node name="PauseTitleLabel" type="Label" parent="PausePanel"]
 offset_left = 40.0
-offset_top = 46.0
-offset_right = 660.0
+offset_top = 38.0
+offset_right = 1200.0
 offset_bottom = 112.0
 theme_override_font_sizes/font_size = 36
 text = "Пауза"
@@ -29,9 +29,9 @@ horizontal_alignment = 1
 
 [node name="PauseSummaryLabel" type="Label" parent="PausePanel"]
 offset_left = 62.0
-offset_top = 152.0
-offset_right = 638.0
-offset_bottom = 330.0
+offset_top = 150.0
+offset_right = 690.0
+offset_bottom = 310.0
 theme_override_font_sizes/font_size = 22
 autowrap_mode = 2
 text = "Сводка комнаты"
@@ -39,34 +39,34 @@ horizontal_alignment = 1
 
 [node name="PauseWarningLabel" type="Label" parent="PausePanel"]
 offset_left = 62.0
-offset_top = 348.0
-offset_right = 638.0
-offset_bottom = 448.0
+offset_top = 330.0
+offset_right = 690.0
+offset_bottom = 500.0
 theme_override_font_sizes/font_size = 20
 autowrap_mode = 2
 text = "Предупреждение"
 horizontal_alignment = 1
 
 [node name="ResumeButton" type="Button" parent="PausePanel"]
-offset_left = 150.0
-offset_top = 506.0
-offset_right = 550.0
-offset_bottom = 590.0
+offset_left = 800.0
+offset_top = 160.0
+offset_right = 1180.0
+offset_bottom = 244.0
 theme_override_font_sizes/font_size = 26
 text = "Продолжить"
 
 [node name="ShelterButton" type="Button" parent="PausePanel"]
-offset_left = 150.0
-offset_top = 612.0
-offset_right = 550.0
-offset_bottom = 696.0
+offset_left = 800.0
+offset_top = 286.0
+offset_right = 1180.0
+offset_bottom = 370.0
 theme_override_font_sizes/font_size = 26
 text = "В убежище"
 
 [node name="QuitButton" type="Button" parent="PausePanel"]
-offset_left = 150.0
-offset_top = 718.0
-offset_right = 550.0
-offset_bottom = 802.0
+offset_left = 800.0
+offset_top = 412.0
+offset_right = 1180.0
+offset_bottom = 496.0
 theme_override_font_sizes/font_size = 26
 text = "Выход из игры"

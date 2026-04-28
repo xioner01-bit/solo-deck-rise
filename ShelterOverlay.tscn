@@ -33,7 +33,6 @@ texture = ExtResource("4_7nbd0")
 texture = ExtResource("2_fmowx")
 
 [node name="ShelterLayer" type="CanvasLayer" unique_id=1372226461]
-visible = false
 
 [node name="ShelterBackground" type="ColorRect" parent="." unique_id=679395048]
 anchors_preset = 15
@@ -48,24 +47,24 @@ anchor_right = 1.0
 offset_left = 18.0
 offset_top = 18.0
 offset_right = -18.0
-offset_bottom = 180.0
+offset_bottom = 150.0
 theme_override_styles/panel = SubResource("StyleBoxTexture_7nbd0")
 
 [node name="ShelterTitleLabel" type="Label" parent="HeaderPanel" unique_id=129206304]
 layout_mode = 0
 offset_left = 26.0
-offset_top = 22.0
-offset_right = 430.0
-offset_bottom = 72.0
+offset_top = 18.0
+offset_right = 500.0
+offset_bottom = 66.0
 theme_override_font_sizes/font_size = 34
 text = "Убежище Хранителя"
 
 [node name="MemoryLabel" type="Label" parent="HeaderPanel" unique_id=1634588713]
 layout_mode = 0
 offset_left = 26.0
-offset_top = 86.0
-offset_right = 360.0
-offset_bottom = 122.0
+offset_top = 80.0
+offset_right = 420.0
+offset_bottom = 116.0
 theme_override_font_sizes/font_size = 22
 text = "Память: 0"
 
@@ -73,8 +72,8 @@ text = "Память: 0"
 layout_mode = 0
 anchor_left = 0.33
 anchor_right = 0.8
-offset_top = 28.0
-offset_bottom = 126.0
+offset_top = 20.0
+offset_bottom = 118.0
 theme_override_font_sizes/font_size = 20
 text = "Забеги: 0
 Залы очищены: 0"
@@ -86,9 +85,9 @@ layout_mode = 0
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -230.0
-offset_top = 36.0
+offset_top = 26.0
 offset_right = -26.0
-offset_bottom = 116.0
+offset_bottom = 106.0
 theme_override_font_sizes/font_size = 24
 text = "К титулу"
 
@@ -96,16 +95,16 @@ text = "К титулу"
 anchors_preset = -1
 anchor_right = 0.333
 offset_left = 24.0
-offset_top = 220.0
+offset_top = 174.0
 offset_right = -12.0
-offset_bottom = 920.0
+offset_bottom = 850.0
 theme_override_styles/panel = SubResource("StyleBoxTexture_fq66q")
 
 [node name="TowerTitleLabel" type="Label" parent="TowerPanel" unique_id=410584207]
 layout_mode = 0
 offset_left = 26.0
 offset_top = 24.0
-offset_right = 320.0
+offset_right = 560.0
 offset_bottom = 64.0
 theme_override_font_sizes/font_size = 28
 text = "Вход в Башню"
@@ -114,8 +113,8 @@ text = "Вход в Башню"
 layout_mode = 0
 offset_left = 26.0
 offset_top = 92.0
-offset_right = 320.0
-offset_bottom = 270.0
+offset_right = 560.0
+offset_bottom = 280.0
 theme_override_font_sizes/font_size = 18
 text = "Главный выход в Палаты Колоды. Отсюда начинается новый подъём по залам и испытаниям."
 autowrap_mode = 2
@@ -123,9 +122,9 @@ autowrap_mode = 2
 [node name="TowerButton" type="Button" parent="TowerPanel" unique_id=483290707]
 layout_mode = 0
 offset_left = 12.0
-offset_top = 578.0
-offset_right = 306.0
-offset_bottom = 668.0
+offset_top = 548.0
+offset_right = 560.0
+offset_bottom = 638.0
 theme_override_font_sizes/font_size = 26
 theme_override_styles/normal = SubResource("StyleBoxTexture_u22e8")
 text = "Начать подъём"
@@ -135,16 +134,16 @@ anchors_preset = -1
 anchor_left = 0.333
 anchor_right = 0.666
 offset_left = 12.0
-offset_top = 220.0
+offset_top = 174.0
 offset_right = -12.0
-offset_bottom = 920.0
+offset_bottom = 850.0
 theme_override_styles/panel = SubResource("StyleBoxTexture_ric13")
 
 [node name="CabinetTitleLabel" type="Label" parent="CabinetPanel" unique_id=523588489]
 layout_mode = 0
 offset_left = 26.0
 offset_top = 24.0
-offset_right = 320.0
+offset_right = 560.0
 offset_bottom = 64.0
 theme_override_font_sizes/font_size = 28
 text = "Шкаф Реликвий"
@@ -153,18 +152,18 @@ text = "Шкаф Реликвий"
 layout_mode = 0
 offset_left = 26.0
 offset_top = 92.0
-offset_right = 320.0
-offset_bottom = 340.0
+offset_right = 560.0
+offset_bottom = 330.0
 theme_override_font_sizes/font_size = 18
 text = "Схематичная зона инвентаря. Здесь позже появятся реликвии, косметика и трофеи прошлых подъёмов."
 autowrap_mode = 2
 
 [node name="InventoryButton" type="Button" parent="CabinetPanel" unique_id=1665055456]
 layout_mode = 0
-offset_left = 24.359985
-offset_top = 582.0
-offset_right = 318.36
-offset_bottom = 672.0
+offset_left = 26.0
+offset_top = 548.0
+offset_right = 560.0
+offset_bottom = 638.0
 theme_override_font_sizes/font_size = 24
 theme_override_styles/normal = SubResource("StyleBoxTexture_vf86v")
 text = "Осмотреть шкаф"
@@ -174,15 +173,15 @@ anchors_preset = -1
 anchor_left = 0.666
 anchor_right = 1.0
 offset_left = 12.0
-offset_top = 220.0
+offset_top = 174.0
 offset_right = -24.0
-offset_bottom = 920.0
+offset_bottom = 850.0
 
 [node name="AltarTitleLabel" type="Label" parent="AltarPanel" unique_id=1207878027]
 layout_mode = 0
 offset_left = 26.0
 offset_top = 24.0
-offset_right = 320.0
+offset_right = 560.0
 offset_bottom = 64.0
 theme_override_font_sizes/font_size = 28
 text = "Алтарь Памяти"
@@ -191,8 +190,8 @@ text = "Алтарь Памяти"
 layout_mode = 0
 offset_left = 26.0
 offset_top = 92.0
-offset_right = 320.0
-offset_bottom = 200.0
+offset_right = 560.0
+offset_bottom = 176.0
 theme_override_font_sizes/font_size = 18
 text = "Постоянные улучшения Хранителя. Каждая покупка усиливает все будущие подъёмы."
 autowrap_mode = 2
@@ -200,54 +199,54 @@ autowrap_mode = 2
 [node name="UpgradeButton1" type="Button" parent="AltarPanel" unique_id=1737639396]
 layout_mode = 0
 offset_left = 26.0
-offset_top = 220.0
-offset_right = 320.0
-offset_bottom = 310.0
+offset_top = 188.0
+offset_right = 560.0
+offset_bottom = 260.0
 text = "Апгрейд 1"
 alignment = 0
 
 [node name="UpgradeButton2" type="Button" parent="AltarPanel" unique_id=189926636]
 layout_mode = 0
 offset_left = 26.0
-offset_top = 330.0
-offset_right = 320.0
-offset_bottom = 420.0
+offset_top = 270.0
+offset_right = 560.0
+offset_bottom = 342.0
 text = "Апгрейд 2"
 alignment = 0
 
 [node name="UpgradeButton3" type="Button" parent="AltarPanel" unique_id=1992213063]
 layout_mode = 0
 offset_left = 26.0
-offset_top = 440.0
-offset_right = 320.0
-offset_bottom = 530.0
+offset_top = 352.0
+offset_right = 560.0
+offset_bottom = 424.0
 text = "Апгрейд 3"
 alignment = 0
 
 [node name="UpgradeButton4" type="Button" parent="AltarPanel" unique_id=356575554]
 layout_mode = 0
 offset_left = 26.0
-offset_top = 550.0
-offset_right = 320.0
-offset_bottom = 640.0
+offset_top = 434.0
+offset_right = 560.0
+offset_bottom = 506.0
 text = "Апгрейд 4"
 alignment = 0
 
 [node name="UpgradeButton5" type="Button" parent="AltarPanel" unique_id=1190518375]
 layout_mode = 0
 offset_left = 26.0
-offset_top = 660.0
-offset_right = 320.0
-offset_bottom = 750.0
+offset_top = 516.0
+offset_right = 560.0
+offset_bottom = 588.0
 text = "Апгрейд 5"
 alignment = 0
 
 [node name="UpgradeButton6" type="Button" parent="AltarPanel" unique_id=1963512995]
 layout_mode = 0
 offset_left = 26.0
-offset_top = 770.0
-offset_right = 320.0
-offset_bottom = 860.0
+offset_top = 598.0
+offset_right = 560.0
+offset_bottom = 670.0
 text = "Апгрейд 6"
 alignment = 0
 
@@ -257,7 +256,7 @@ anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 18.0
-offset_top = -330.0
+offset_top = -206.0
 offset_right = -18.0
 offset_bottom = -18.0
 
@@ -265,8 +264,8 @@ offset_bottom = -18.0
 layout_mode = 0
 offset_left = 22.0
 offset_top = 18.0
-offset_right = 1038.0
-offset_bottom = 276.0
+offset_right = 1860.0
+offset_bottom = 152.0
 theme_override_font_sizes/font_size = 22
 text = "Убежище пока схематичное, но здесь уже можно тратить Память и уходить в новый подъём."
 autowrap_mode = 2

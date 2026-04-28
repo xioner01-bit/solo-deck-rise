@@ -18,17 +18,17 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -470.0
-offset_top = -860.0
-offset_right = 470.0
-offset_bottom = 860.0
+offset_left = -860.0
+offset_top = -500.0
+offset_right = 860.0
+offset_bottom = 500.0
 
 [node name="TitleLabel" type="Label" parent="MapPanel" unique_id=863902515]
 layout_mode = 0
 offset_left = 54.0
-offset_top = 40.0
-offset_right = 886.0
-offset_bottom = 96.0
+offset_top = 34.0
+offset_right = 1666.0
+offset_bottom = 90.0
 theme_override_font_sizes/font_size = 34
 text = "Карта башни"
 horizontal_alignment = 1
@@ -36,9 +36,9 @@ horizontal_alignment = 1
 [node name="SubtitleLabel" type="Label" parent="MapPanel" unique_id=1582730291]
 layout_mode = 0
 offset_left = 64.0
-offset_top = 108.0
+offset_top = 98.0
 offset_right = 876.0
-offset_bottom = 188.0
+offset_bottom = 170.0
 theme_override_font_sizes/font_size = 18
 text = "Выбери следующий зал."
 horizontal_alignment = 1
@@ -46,10 +46,10 @@ autowrap_mode = 2
 
 [node name="ProgressLabel" type="Label" parent="MapPanel" unique_id=1029870259]
 layout_mode = 0
-offset_left = 64.0
-offset_top = 212.0
-offset_right = 876.0
-offset_bottom = 302.0
+offset_left = 960.0
+offset_top = 98.0
+offset_right = 1660.0
+offset_bottom = 170.0
 theme_override_font_sizes/font_size = 20
 text = "Прогресс"
 horizontal_alignment = 1
@@ -58,9 +58,9 @@ autowrap_mode = 2
 [node name="MapViewport" type="Control" parent="MapPanel" unique_id=1961207298]
 anchors_preset = 0
 offset_left = 54.0
-offset_top = 334.0
-offset_right = 886.0
-offset_bottom = 1360.0
+offset_top = 200.0
+offset_right = 1666.0
+offset_bottom = 820.0
 
 [node name="Backdrop" type="ColorRect" parent="MapPanel/MapViewport" unique_id=1982310892]
 layout_mode = 0
@@ -81,9 +81,9 @@ grow_vertical = 2
 [node name="LegendLabel" type="Label" parent="MapPanel" unique_id=2086630046]
 layout_mode = 0
 offset_left = 54.0
-offset_top = 1406.0
-offset_right = 886.0
-offset_bottom = 1576.0
+offset_top = 846.0
+offset_right = 1666.0
+offset_bottom = 950.0
 theme_override_font_sizes/font_size = 18
 text = "Легенда"
 horizontal_alignment = 1

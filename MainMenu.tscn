@@ -1,68 +1,66 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://c7jew8bkl54q4"]
 
-[node name="MenuLayer" type="CanvasLayer"]
+[node name="MenuLayer" type="CanvasLayer" unique_id=2073542705]
 
-[node name="MenuBackground" type="ColorRect" parent="."]
+[node name="MenuBackground" type="ColorRect" parent="." unique_id=810100114]
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 color = Color(0.0470588, 0.0980392, 0.0705882, 1)
 
-[node name="MenuPanel" type="Panel" parent="."]
+[node name="MenuPanel" type="Panel" parent="." unique_id=776568084]
+anchors_preset = 8
 anchor_left = 0.5
-anchor_top = 0.42
+anchor_top = 0.5
 anchor_right = 0.5
-anchor_bottom = 0.42
-offset_left = -390.0
-offset_top = -420.0
-offset_right = 390.0
-offset_bottom = 500.0
+anchor_bottom = 0.5
+offset_left = -620.0
+offset_top = -360.0
+offset_right = 620.0
+offset_bottom = 360.0
 
-[node name="TitleLabel" type="Label" parent="MenuPanel"]
-offset_left = 56.0
-offset_top = 72.0
-offset_right = 724.0
-offset_bottom = 194.0
+[node name="TitleLabel" type="Label" parent="MenuPanel" unique_id=598562809]
+layout_mode = 0
+offset_left = 140.0
+offset_top = -32.0
+offset_right = 1100.0
+offset_bottom = 94.0
 theme_override_font_sizes/font_size = 54
 text = "SOLO DECK: RISE"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="SubtitleLabel" type="Label" parent="MenuPanel"]
-offset_left = 78.0
-offset_top = 216.0
-offset_right = 702.0
-offset_bottom = 344.0
-theme_override_font_sizes/font_size = 24
-autowrap_mode = 2
-text = "Мистический солитер-рогалик о восхождении к Трону Солитера"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="StartButton" type="Button" parent="MenuPanel"]
-offset_left = 140.0
-offset_top = 492.0
-offset_right = 640.0
-offset_bottom = 612.0
+[node name="StartButton" type="Button" parent="MenuPanel" unique_id=564795694]
+layout_mode = 0
+offset_left = 370.0
+offset_top = 435.0
+offset_right = 870.0
+offset_bottom = 555.0
 theme_override_font_sizes/font_size = 32
 text = "Войти в убежище"
 
-[node name="ExitButton" type="Button" parent="MenuPanel"]
-offset_left = 140.0
-offset_top = 650.0
-offset_right = 640.0
-offset_bottom = 770.0
+[node name="ExitButton" type="Button" parent="MenuPanel" unique_id=2062438995]
+layout_mode = 0
+offset_left = 370.0
+offset_top = 585.0
+offset_right = 870.0
+offset_bottom = 705.0
 theme_override_font_sizes/font_size = 32
 text = "Выйти из игры"
 
-[node name="FooterLabel" type="Label" parent="."]
-anchor_left = 0.0
+[node name="FooterLabel" type="Label" parent="." unique_id=777793764]
+anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 30.0
+offset_left = 1586.0
 offset_top = -86.0
 offset_right = -30.0
 offset_bottom = -32.0
+grow_horizontal = 2
+grow_vertical = 0
 theme_override_font_sizes/font_size = 20
 text = "SOLO DECK: RISE  v0.1.0"
 horizontal_alignment = 1

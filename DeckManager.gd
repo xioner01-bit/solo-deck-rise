@@ -235,9 +235,9 @@ func connect_ui() -> void:
 
 	if ability_buttons.is_empty():
 		var fallback_buttons := [
-			get_node_or_null("../HudLayer/BottomPanel/AbilityButton1"),
-			get_node_or_null("../HudLayer/BottomPanel/AbilityButton2"),
-			get_node_or_null("../HudLayer/BottomPanel/AbilityButton3")
+			get_node_or_null("../HudLayer/Root/SafeArea/MainLayout/LeftPanel/AbilityButton1"),
+			get_node_or_null("../HudLayer/Root/SafeArea/MainLayout/LeftPanel/AbilityButton2"),
+			get_node_or_null("../HudLayer/Root/SafeArea/MainLayout/LeftPanel/AbilityButton3")
 		]
 		for i in range(fallback_buttons.size()):
 			var fallback_button := fallback_buttons[i] as Button
@@ -265,26 +265,28 @@ func bind_ui_nodes() -> void:
 	fog_bar = get_node_or_null(fog_bar_path)
 
 	if status_label == null:
-		status_label = get_node_or_null("../HudLayer/TopPanel/StatusLabel")
+		status_label = get_node_or_null("../HudLayer/Root/SafeArea/MainLayout/CenterPanel/StatusLabel")
 	if stats_label == null:
-		stats_label = get_node_or_null("../HudLayer/TopPanel/StatsLabel")
+		stats_label = get_node_or_null("../HudLayer/Root/SafeArea/MainLayout/RightPanel/StatsLabel")
 	if charges_label == null:
-		charges_label = get_node_or_null("../HudLayer/TopPanel/ChargesLabel")
+		charges_label = get_node_or_null("../HudLayer/Root/SafeArea/MainLayout/RightPanel/ChargesLabel")
 	if room_label == null:
-		room_label = get_node_or_null("../HudLayer/TopPanel/RoomLabel")
+		room_label = get_node_or_null("../HudLayer/Root/SafeArea/MainLayout/LeftPanel/RoomLabel")
 	if consonance_label == null:
-		consonance_label = get_node_or_null("../HudLayer/TopPanel/ConsonanceLabel")
+		consonance_label = get_node_or_null("../HudLayer/Root/SafeArea/MainLayout/LeftPanel/ConsonanceLabel")
 	if fog_label == null:
-		fog_label = get_node_or_null("../HudLayer/TopPanel/FogLabel")
+		fog_label = get_node_or_null("../HudLayer/Root/SafeArea/MainLayout/LeftPanel/FogLabel")
 	if consonance_bar == null:
-		consonance_bar = get_node_or_null("../HudLayer/TopPanel/ConsonanceBar")
+		consonance_bar = get_node_or_null("../HudLayer/Root/SafeArea/MainLayout/LeftPanel/ConsonanceBar")
 	if fog_bar == null:
-		fog_bar = get_node_or_null("../HudLayer/TopPanel/FogBar")
+		fog_bar = get_node_or_null("../HudLayer/Root/SafeArea/MainLayout/LeftPanel/FogBar")
 	_ensure_learned_ability_ui()
 
 
 func _ensure_learned_ability_ui() -> void:
-	var bottom_panel := get_node_or_null("../HudLayer/BottomPanel") as Control
+	var bottom_panel := get_node_or_null("../HudLayer/Root/SafeArea/MainLayout/LeftPanel") as Control
+	if bottom_panel == null:
+		bottom_panel = get_node_or_null("../HudLayer/BottomPanel") as Control
 	if bottom_panel == null:
 		return
 
@@ -295,8 +297,8 @@ func _ensure_learned_ability_ui() -> void:
 	if learned_ability_bar == null:
 		learned_ability_bar = HBoxContainer.new()
 		learned_ability_bar.name = "LearnedAbilityBar"
-		learned_ability_bar.position = Vector2(136.0, 172.0)
-		learned_ability_bar.size = Vector2(884.0, 38.0)
+		learned_ability_bar.position = Vector2(132.0, 900.0)
+		learned_ability_bar.size = Vector2(244.0, 44.0)
 		learned_ability_bar.add_theme_constant_override("separation", 6)
 		bottom_panel.add_child(learned_ability_bar)
 
@@ -306,16 +308,16 @@ func _ensure_learned_ability_ui() -> void:
 		ability_popup_panel = PanelContainer.new()
 		ability_popup_panel.name = "AbilityDescriptionPopup"
 		ability_popup_panel.visible = false
-		ability_popup_panel.position = Vector2(18.0, -132.0)
-		ability_popup_panel.size = Vector2(1020.0, 112.0)
+		ability_popup_panel.position = Vector2(24.0, 752.0)
+		ability_popup_panel.size = Vector2(352.0, 132.0)
 		bottom_panel.add_child(ability_popup_panel)
 
 		ability_popup_label = Label.new()
 		ability_popup_label.name = "DescriptionLabel"
-		ability_popup_label.offset_left = 14.0
+		ability_popup_label.offset_left = 12.0
 		ability_popup_label.offset_top = 10.0
-		ability_popup_label.offset_right = 1006.0
-		ability_popup_label.offset_bottom = 102.0
+		ability_popup_label.offset_right = 340.0
+		ability_popup_label.offset_bottom = 122.0
 		ability_popup_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		ability_popup_label.add_theme_font_size_override("font_size", 18)
 		ability_popup_panel.add_child(ability_popup_label)

@@ -1,158 +1,291 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cxnepolb7ovuo"]
 
-[node name="HudLayer" type="CanvasLayer"]
+[ext_resource type="Script" uid="uid://cmescivhah58e" path="res://UI_Manager.gd" id="1_ui_manager"]
 
-[node name="TopPanel" type="Panel" parent="."]
-anchor_right = 1.0
-offset_left = 12.0
-offset_top = 12.0
-offset_right = -12.0
-offset_bottom = 170.0
+[node name="HudLayer" type="CanvasLayer" unique_id=2004414991]
+script = ExtResource("1_ui_manager")
 
-[node name="StatusLabel" type="Label" parent="TopPanel"]
-offset_left = 18.0
-offset_top = 12.0
-offset_right = 360.0
-offset_bottom = 64.0
-text = "Status"
-
-[node name="StatsLabel" type="Label" parent="TopPanel"]
-anchor_left = 0.25
-anchor_right = 0.75
-offset_left = 0.0
-offset_top = 18.0
-offset_right = 0.0
-offset_bottom = 54.0
-horizontal_alignment = 1
-text = "Stats"
-
-[node name="ChargesLabel" type="Label" parent="TopPanel"]
-anchor_left = 0.62
-anchor_right = 1.0
-offset_left = 0.0
-offset_top = 18.0
-offset_right = -320.0
-offset_bottom = 54.0
-horizontal_alignment = 2
-text = "Charges"
-
-[node name="MenuButton" type="Button" parent="TopPanel"]
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -130.0
-offset_top = 16.0
-offset_right = -18.0
-offset_bottom = 58.0
-text = "Меню"
-
-[node name="FinishRoomButton" type="Button" parent="TopPanel"]
-visible = false
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -300.0
-offset_top = 66.0
-offset_right = -18.0
-offset_bottom = 150.0
-theme_override_font_sizes/font_size = 20
-text = "Перейти дальше"
-
-[node name="RoomLabel" type="Label" parent="TopPanel"]
-offset_left = 18.0
-offset_top = 66.0
-offset_right = 420.0
-offset_bottom = 146.0
-autowrap_mode = 2
-text = "Комната"
-
-[node name="ConsonanceLabel" type="Label" parent="TopPanel"]
-offset_left = 452.0
-offset_top = 64.0
-offset_right = 650.0
-offset_bottom = 88.0
-text = "Созвучие"
-
-[node name="ConsonanceBar" type="ProgressBar" parent="TopPanel"]
-anchor_left = 0.44
-anchor_right = 1.0
-offset_left = 0.0
-offset_top = 92.0
-offset_right = -18.0
-offset_bottom = 112.0
-max_value = 100.0
-show_percentage = false
-
-[node name="FogLabel" type="Label" parent="TopPanel"]
-offset_left = 452.0
-offset_top = 116.0
-offset_right = 650.0
-offset_bottom = 140.0
-text = "Туман"
-
-[node name="FogBar" type="ProgressBar" parent="TopPanel"]
-anchor_left = 0.44
-anchor_right = 1.0
-offset_left = 0.0
-offset_top = 144.0
-offset_right = -18.0
-offset_bottom = 164.0
-max_value = 100.0
-show_percentage = false
-
-[node name="BottomPanel" type="Panel" parent="."]
-anchor_top = 1.0
+[node name="Root" type="Control" parent="." unique_id=387550390]
+layout_mode = 3
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 12.0
-offset_top = -240.0
-offset_right = -12.0
-offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 2
 
-[node name="PathPassiveLabel" type="Label" parent="BottomPanel"]
-offset_left = 18.0
-offset_top = 10.0
-offset_right = 1020.0
-offset_bottom = 40.0
+[node name="SafeArea" type="MarginContainer" parent="Root" unique_id=1201997682]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 18
+
+[node name="MainLayout" type="HBoxContainer" parent="Root/SafeArea" unique_id=136627154]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="LeftPanel" type="Panel" parent="Root/SafeArea/MainLayout" unique_id=617649247]
+custom_minimum_size = Vector2(400, 0)
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="LeftHeaderLabel" type="Label" parent="Root/SafeArea/MainLayout/LeftPanel" unique_id=1276898864]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 22.0
+offset_right = 376.0
+offset_bottom = 64.0
+theme_override_font_sizes/font_size = 30
+text = "Хранитель"
+horizontal_alignment = 1
+
+[node name="PortraitFrame" type="Panel" parent="Root/SafeArea/MainLayout/LeftPanel" unique_id=996801870]
+layout_mode = 0
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -82.0
+offset_top = 84.0
+offset_right = 82.0
+offset_bottom = 248.0
+
+[node name="PortraitLabel" type="Label" parent="Root/SafeArea/MainLayout/LeftPanel/PortraitFrame" unique_id=795430267]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 18
+text = "Портрет"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="RoomLabel" type="Label" parent="Root/SafeArea/MainLayout/LeftPanel" unique_id=1173565899]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 270.0
+offset_right = 376.0
+offset_bottom = 350.0
+theme_override_font_sizes/font_size = 20
+text = "Комната"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="ConsonanceLabel" type="Label" parent="Root/SafeArea/MainLayout/LeftPanel" unique_id=432915000]
+layout_mode = 0
+offset_left = 27.0
+offset_top = 422.0
+offset_right = 379.0
+offset_bottom = 450.0
+theme_override_font_sizes/font_size = 20
+text = "Созвучие"
+
+[node name="ConsonanceBar" type="ProgressBar" parent="Root/SafeArea/MainLayout/LeftPanel" unique_id=1801159270]
+layout_mode = 0
+offset_left = 27.0
+offset_top = 456.0
+offset_right = 379.0
+offset_bottom = 482.0
+show_percentage = false
+
+[node name="FogLabel" type="Label" parent="Root/SafeArea/MainLayout/LeftPanel" unique_id=299034042]
+layout_mode = 0
+offset_left = 27.0
+offset_top = 500.0
+offset_right = 379.0
+offset_bottom = 528.0
+theme_override_font_sizes/font_size = 20
+text = "Туман"
+
+[node name="FogBar" type="ProgressBar" parent="Root/SafeArea/MainLayout/LeftPanel" unique_id=741088093]
+layout_mode = 0
+offset_left = 27.0
+offset_top = 534.0
+offset_right = 379.0
+offset_bottom = 560.0
+show_percentage = false
+
+[node name="PathPassiveLabel" type="Label" parent="Root/SafeArea/MainLayout/LeftPanel" unique_id=1972683498]
+layout_mode = 0
+offset_left = 27.0
+offset_top = 584.0
+offset_right = 379.0
+offset_bottom = 644.0
 theme_override_font_sizes/font_size = 17
 text = "Пассивки путей"
+autowrap_mode = 2
 
-[node name="AbilityLabel" type="Label" parent="BottomPanel"]
-offset_left = 18.0
-offset_top = 48.0
-offset_right = 620.0
-offset_bottom = 76.0
+[node name="AbilityLabel" type="Label" parent="Root/SafeArea/MainLayout/LeftPanel" unique_id=2074455868]
+layout_mode = 0
+offset_left = 27.0
+offset_top = 666.0
+offset_right = 379.0
+offset_bottom = 696.0
 theme_override_font_sizes/font_size = 19
-text = "Активные способности: нажми кнопку, чтобы применить"
+text = "Активные способности"
 
-[node name="AbilityButton1" type="Button" parent="BottomPanel"]
-anchor_right = 0.333
-offset_left = 18.0
-offset_top = 84.0
-offset_right = -12.0
-offset_bottom = 156.0
-text = "Пустой слот"
+[node name="AbilityButton1" type="Button" parent="Root/SafeArea/MainLayout/LeftPanel" unique_id=2129695829]
+layout_mode = 0
+offset_left = 27.0
+offset_top = 708.0
+offset_right = 379.0
+offset_bottom = 776.0
+text = "Взор"
 
-[node name="AbilityButton2" type="Button" parent="BottomPanel"]
-anchor_left = 0.333
-anchor_right = 0.666
-offset_left = 6.0
-offset_top = 84.0
-offset_right = -6.0
-offset_bottom = 156.0
-text = "Пустой слот"
+[node name="AbilityButton2" type="Button" parent="Root/SafeArea/MainLayout/LeftPanel" unique_id=433365220]
+layout_mode = 0
+offset_left = 27.0
+offset_top = 788.0
+offset_right = 379.0
+offset_bottom = 856.0
+text = "Порядок"
 
-[node name="AbilityButton3" type="Button" parent="BottomPanel"]
-anchor_left = 0.666
-anchor_right = 1.0
-offset_left = 12.0
-offset_top = 84.0
-offset_right = -18.0
-offset_bottom = 156.0
-text = "Пустой слот"
+[node name="AbilityButton3" type="Button" parent="Root/SafeArea/MainLayout/LeftPanel" unique_id=1653100534]
+layout_mode = 0
+offset_left = 27.0
+offset_top = 868.0
+offset_right = 379.0
+offset_bottom = 936.0
+text = "Воля"
 
-[node name="LearnedAbilityLabel" type="Label" parent="BottomPanel"]
-offset_left = 18.0
-offset_top = 174.0
-offset_right = 124.0
-offset_bottom = 204.0
+[node name="LearnedAbilityLabel" type="Label" parent="Root/SafeArea/MainLayout/LeftPanel" unique_id=2010434056]
+layout_mode = 0
+offset_left = 27.0
+offset_top = 958.0
+offset_right = 133.0
+offset_bottom = 988.0
 theme_override_font_sizes/font_size = 17
 text = "Изучено:"
+
+[node name="LearnedAbilityBar" type="HBoxContainer" parent="Root/SafeArea/MainLayout/LeftPanel" unique_id=487125144]
+layout_mode = 0
+offset_left = 135.0
+offset_top = 952.0
+offset_right = 379.0
+offset_bottom = 996.0
+theme_override_constants/separation = 6
+
+[node name="AbilityDescriptionPopup" type="PanelContainer" parent="Root/SafeArea/MainLayout/LeftPanel" unique_id=1208984181]
+visible = false
+layout_mode = 0
+offset_left = 24.0
+offset_top = 752.0
+offset_right = 376.0
+offset_bottom = 884.0
+
+[node name="DescriptionLabel" type="Label" parent="Root/SafeArea/MainLayout/LeftPanel/AbilityDescriptionPopup" unique_id=710940989]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Описание способности"
+autowrap_mode = 2
+
+[node name="CenterPanel" type="Panel" parent="Root/SafeArea/MainLayout" unique_id=1517632513]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="BoardTitleLabel" type="Label" parent="Root/SafeArea/MainLayout/CenterPanel" unique_id=696108558]
+layout_mode = 0
+anchor_right = 1.0
+offset_left = 24.0
+offset_top = 20.0
+offset_right = -24.0
+offset_bottom = 62.0
+theme_override_font_sizes/font_size = 28
+text = "Расклад"
+horizontal_alignment = 1
+
+[node name="StatusLabel" type="Label" parent="Root/SafeArea/MainLayout/CenterPanel" unique_id=891940291]
+layout_mode = 0
+anchor_right = 1.0
+offset_left = 36.0
+offset_top = 74.0
+offset_right = -36.0
+offset_bottom = 126.0
+theme_override_font_sizes/font_size = 20
+text = "Status"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="BoardHintLabel" type="Label" parent="Root/SafeArea/MainLayout/CenterPanel" unique_id=282669668]
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -310.0
+offset_top = -64.0
+offset_right = 310.0
+offset_bottom = -24.0
+theme_override_font_sizes/font_size = 16
+text = "Tableau растягивается по ширине центральной панели"
+horizontal_alignment = 1
+
+[node name="RightPanel" type="Panel" parent="Root/SafeArea/MainLayout" unique_id=1281921719]
+custom_minimum_size = Vector2(400, 0)
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="RightHeaderLabel" type="Label" parent="Root/SafeArea/MainLayout/RightPanel" unique_id=472545848]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 22.0
+offset_right = 376.0
+offset_bottom = 64.0
+theme_override_font_sizes/font_size = 30
+text = "Ресурсы"
+horizontal_alignment = 1
+
+[node name="StatsLabel" type="Label" parent="Root/SafeArea/MainLayout/RightPanel" unique_id=522932060]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 84.0
+offset_right = 376.0
+offset_bottom = 126.0
+theme_override_font_sizes/font_size = 18
+text = "Stats"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="ChargesLabel" type="Label" parent="Root/SafeArea/MainLayout/RightPanel" unique_id=1457110603]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 136.0
+offset_right = 376.0
+offset_bottom = 176.0
+theme_override_font_sizes/font_size = 18
+text = "Charges"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="MenuButton" type="Button" parent="Root/SafeArea/MainLayout/RightPanel" unique_id=1587023168]
+layout_mode = 0
+offset_left = 322.0
+offset_top = 10.0
+offset_right = 384.0
+offset_bottom = 47.0
+text = "Меню"
+
+[node name="FinishRoomButton" type="Button" parent="Root/SafeArea/MainLayout/RightPanel" unique_id=105229325]
+visible = false
+layout_mode = 0
+offset_left = 190.0
+offset_top = 188.0
+offset_right = 376.0
+offset_bottom = 242.0
+theme_override_font_sizes/font_size = 18
+text = "Дальше"
+
+[node name="RelicsLabel" type="Label" parent="Root/SafeArea/MainLayout/RightPanel" unique_id=516111226]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 953.0
+offset_right = 376.0
+offset_bottom = 1000.0
+theme_override_font_sizes/font_size = 18
+text = "Реликвии: пока нет"
+horizontal_alignment = 1
+autowrap_mode = 2

@@ -20,6 +20,18 @@ script = ExtResource("1_game")
 visible = false
 z_index = -100
 
+[node name="BoardBackdrop" type="ColorRect" parent="."]
+visible = false
+z_index = -20
+mouse_filter = 2
+color = Color(0.045, 0.075, 0.06, 0.74)
+
+[node name="ResourceBackdrop" type="ColorRect" parent="."]
+visible = false
+z_index = -20
+mouse_filter = 2
+color = Color(0.055, 0.065, 0.055, 0.74)
+
 [node name="Piles" type="Node2D" parent="." unique_id=297575772]
 
 [node name="Foundation_1" type="Node2D" parent="Piles" unique_id=922326026]

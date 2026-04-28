@@ -1,8 +1,5 @@
 extends Node2D
 
-const DESIGN_WIDTH := 1080.0
-const BOARD_TOP_MARGIN := 24.0
-const PILE_TOP_HALF_HEIGHT := 80.0
 const MENU_BUTTON_SIZE := Vector2(500.0, 120.0)
 const RUN_COMPLETE_MEMORY_BONUS := 8
 const RunControllerScript = preload("res://RunController.gd")
@@ -12,6 +9,7 @@ const VisualCatalogScript = preload("res://VisualCatalog.gd")
 
 @onready var piles: Node2D = $Piles
 @onready var hud_layer: CanvasLayer = $HudLayer
+@onready var ui_manager = $HudLayer
 @onready var menu_layer: CanvasLayer = $MenuLayer
 @onready var shelter_layer: CanvasLayer = $ShelterLayer
 @onready var draft_layer: CanvasLayer = $DraftLayer
@@ -21,9 +19,11 @@ const VisualCatalogScript = preload("res://VisualCatalog.gd")
 @onready var map_layer = $MapLayer
 @onready var deck_manager: DeckManager = $DeckManager
 @onready var gameplay_background: Sprite2D = $GameplayBackground
+@onready var board_backdrop: ColorRect = $BoardBackdrop
+@onready var resource_backdrop: ColorRect = $ResourceBackdrop
 
-@onready var hud_menu_button: Button = $HudLayer/TopPanel/MenuButton
-@onready var hud_finish_room_button: Button = $HudLayer/TopPanel/FinishRoomButton
+@onready var hud_menu_button: Button = $HudLayer/Root/SafeArea/MainLayout/RightPanel/MenuButton
+@onready var hud_finish_room_button: Button = $HudLayer/Root/SafeArea/MainLayout/RightPanel/FinishRoomButton
 
 @onready var draft_title_label: Label = $DraftLayer/DraftPanel/DraftTitleLabel
 @onready var draft_buttons: Array[Button] = [
@@ -149,6 +149,8 @@ func _show_main_menu() -> void:
 	_apply_main_menu_assets()
 	deck_manager.set_round_paused(false)
 	gameplay_background.visible = false
+	board_backdrop.visible = false
+	resource_backdrop.visible = false
 	piles.visible = false
 	hud_layer.visible = false
 	menu_layer.visible = true
@@ -166,6 +168,8 @@ func _show_shelter(info_text: String = "") -> void:
 	_apply_layer_background(shelter_layer, "shelter")
 	deck_manager.set_round_paused(false)
 	gameplay_background.visible = false
+	board_backdrop.visible = false
+	resource_backdrop.visible = false
 	piles.visible = false
 	hud_layer.visible = false
 	menu_layer.visible = false
@@ -196,6 +200,10 @@ func _prepare_draft_layer(keep_gameplay_visible: bool = false) -> void:
 	_apply_layer_background(draft_layer, "shelter")
 	if not keep_gameplay_visible:
 		gameplay_background.visible = false
+		board_backdrop.visible = false
+		resource_backdrop.visible = false
+		piles.visible = false
+		hud_layer.visible = false
 	menu_layer.visible = false
 	shelter_layer.visible = false
 	end_layer.visible = false
@@ -291,6 +299,8 @@ func _show_map_screen(info_text: String = "") -> void:
 	_apply_layer_background(map_layer, "map")
 	deck_manager.set_round_paused(false)
 	gameplay_background.visible = false
+	board_backdrop.visible = false
+	resource_backdrop.visible = false
 	piles.visible = false
 	hud_layer.visible = false
 	menu_layer.visible = false
@@ -683,6 +693,8 @@ func _on_map_room_selected(node_id: String) -> void:
 
 	current_room_definition = room_definition
 	_apply_gameplay_background(_get_room_background_key(current_room_definition))
+	board_backdrop.visible = true
+	resource_backdrop.visible = true
 	piles.visible = true
 	hud_layer.visible = true
 	menu_layer.visible = false
@@ -692,6 +704,8 @@ func _on_map_room_selected(node_id: String) -> void:
 	end_layer.visible = false
 	pause_layer.visible = false
 	map_layer.visible = false
+	if ui_manager != null:
+		ui_manager.refresh_layout()
 	AudioDirector.play_sfx("map_select")
 	AudioDirector.play_room_music(String(current_room_definition.get("biome_id", "")))
 	deck_manager.start_next_room(current_room_definition)
@@ -966,18 +980,6 @@ func _get_room_background_key(room_definition: Dictionary) -> String:
 
 
 func _update_layout() -> void:
-	var viewport_size := get_viewport_rect().size
 	_resize_gameplay_background()
-	piles.position.x = max(0.0, (viewport_size.x - DESIGN_WIDTH) / 2.0)
-	var top_panel := hud_layer.get_node_or_null("TopPanel") as Control
-	if top_panel != null:
-		var topmost_pile_y := INF
-		for pile in piles.get_children():
-			if pile is Node2D:
-				topmost_pile_y = min(topmost_pile_y, (pile as Node2D).position.y)
-
-		var current_board_top := topmost_pile_y - PILE_TOP_HALF_HEIGHT
-		var desired_board_top := top_panel.offset_bottom + BOARD_TOP_MARGIN
-		piles.position.y = max(0.0, desired_board_top - current_board_top)
-	else:
-		piles.position.y = 32.0
+	if ui_manager != null:
+		ui_manager.refresh_layout()

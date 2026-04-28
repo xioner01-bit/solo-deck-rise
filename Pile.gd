@@ -28,6 +28,9 @@ enum HighlightState {
 
 var cards: Array[Card] = []
 var highlight_state := HighlightState.NONE
+var face_down_spacing := FACE_DOWN_SPACING
+var face_up_spacing := FACE_UP_SPACING
+var waste_spacing := WASTE_SPACING
 
 
 func add_card(card: Card) -> void:
@@ -102,7 +105,7 @@ func update_layout() -> void:
 		match pile_type:
 			PileType.TABLEAU:
 				card.position = Vector2(0, y_offset)
-				y_offset += FACE_UP_SPACING if card.is_face_up else FACE_DOWN_SPACING
+				y_offset += face_up_spacing if card.is_face_up else face_down_spacing
 
 			PileType.FOUNDATION, PileType.STOCK, PileType.RESERVE:
 				card.position = Vector2.ZERO
@@ -113,9 +116,16 @@ func update_layout() -> void:
 					card.position = Vector2.ZERO
 				else:
 					var visible_index: int = i - waste_start_index
-					card.position = Vector2(-visible_index * WASTE_SPACING, 0)
+					card.position = Vector2(-visible_index * waste_spacing, 0)
 
 	queue_redraw()
+
+
+func set_layout_spacing(new_face_down_spacing: float, new_face_up_spacing: float, new_waste_spacing: float) -> void:
+	face_down_spacing = max(8.0, new_face_down_spacing)
+	face_up_spacing = max(12.0, new_face_up_spacing)
+	waste_spacing = max(12.0, new_waste_spacing)
+	update_layout()
 
 
 func contains_global_point(point: Vector2) -> bool:
@@ -159,9 +169,9 @@ func _get_hit_rect() -> Rect2:
 			height = max(height, _get_tableau_height())
 		PileType.WASTE:
 			var visible_waste_cards := _get_visible_waste_cards()
-			width = max(width, HITBOX_SIZE.x + max(0.0, (visible_waste_cards - 1) * WASTE_SPACING))
+			width = max(width, HITBOX_SIZE.x + max(0.0, (visible_waste_cards - 1) * waste_spacing))
 			return Rect2(
-				Vector2(-HITBOX_SIZE.x / 2.0 - max(0.0, (visible_waste_cards - 1) * WASTE_SPACING), -HITBOX_SIZE.y / 2.0),
+				Vector2(-HITBOX_SIZE.x / 2.0 - max(0.0, (visible_waste_cards - 1) * waste_spacing), -HITBOX_SIZE.y / 2.0),
 				Vector2(width, height)
 			)
 
@@ -178,7 +188,7 @@ func _get_tableau_height() -> float:
 
 	var extra_height := 0.0
 	for i in range(cards.size() - 1):
-		extra_height += FACE_UP_SPACING if cards[i].is_face_up else FACE_DOWN_SPACING
+		extra_height += face_up_spacing if cards[i].is_face_up else face_down_spacing
 
 	return HITBOX_SIZE.y + extra_height
 
