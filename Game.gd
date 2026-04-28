@@ -3,6 +3,7 @@ extends Node2D
 const DESIGN_WIDTH := 1080.0
 const BOARD_TOP_MARGIN := 24.0
 const PILE_TOP_HALF_HEIGHT := 80.0
+const MENU_BUTTON_SIZE := Vector2(500.0, 120.0)
 const RUN_COMPLETE_MEMORY_BONUS := 8
 const RunControllerScript = preload("res://RunController.gd")
 const RewardControllerScript = preload("res://RewardController.gd")
@@ -60,6 +61,9 @@ const VisualCatalogScript = preload("res://VisualCatalog.gd")
 @onready var pause_warning_label: Label = $PauseLayer/PausePanel/PauseWarningLabel
 
 var current_draft_choices: Array = []
+var current_draft_mode := ""
+var current_seal_draft_index := 0
+var selected_seal_passive_ids: Array[String] = []
 var current_reward_choices: Array[String] = []
 var current_run_abilities: Array[String] = []
 var current_room_definition: Dictionary = {}
@@ -68,15 +72,20 @@ var last_shelter_notice := ""
 var run_controller = RunControllerScript.new()
 var reward_controller = RewardControllerScript.new()
 var meta_progress = MetaProgressScript.new()
+var main_font_asset: Font
+var title_font_asset: Font
 
 
 func _ready() -> void:
 	meta_progress.load_or_create()
 	deck_manager.round_won.connect(_on_round_finished)
 	deck_manager.round_lost.connect(_on_round_finished)
+	deck_manager.consonance_leveled.connect(_on_consonance_leveled)
 	map_layer.room_selected.connect(_on_map_room_selected)
 	hud_finish_room_button.pressed.connect(_on_finish_room_button_pressed)
 	get_viewport().size_changed.connect(_update_layout)
+	_load_font_assets()
+	_apply_loaded_fonts_to_tree(self)
 	_update_layout()
 	_update_shelter_ui()
 	_show_main_menu()
@@ -106,6 +115,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _show_main_menu() -> void:
 	AudioDirector.play_music("menu")
 	_apply_layer_background(menu_layer, "menu")
+	_apply_main_menu_assets()
 	deck_manager.set_round_paused(false)
 	gameplay_background.visible = false
 	piles.visible = false
@@ -144,8 +154,17 @@ func _show_shelter(info_text: String = "") -> void:
 
 func _show_draft() -> void:
 	AudioDirector.play_sfx("button")
+	current_draft_mode = "seal_passive"
+	current_seal_draft_index = 0
+	selected_seal_passive_ids.clear()
+	_prepare_draft_layer(false)
+	_show_next_seal_passive_draft()
+
+
+func _prepare_draft_layer(keep_gameplay_visible: bool = false) -> void:
 	_apply_layer_background(draft_layer, "shelter")
-	gameplay_background.visible = false
+	if not keep_gameplay_visible:
+		gameplay_background.visible = false
 	menu_layer.visible = false
 	shelter_layer.visible = false
 	end_layer.visible = false
@@ -154,8 +173,36 @@ func _show_draft() -> void:
 	draft_layer.visible = true
 	map_layer.visible = false
 	_update_finish_room_button()
-	current_draft_choices = RunState.build_starting_loadouts()
-	draft_title_label.text = "Выбери три Печати Хранителя"
+
+
+func _show_next_seal_passive_draft() -> void:
+	var slot_id := String(RunState.SLOT_ORDER[current_seal_draft_index])
+	current_draft_choices = RunState.build_seal_passive_choices(slot_id)
+	draft_title_label.text = "Выбери пассивку: %s (%d/3)" % [
+		RunState.get_slot_label(slot_id),
+		current_seal_draft_index + 1
+	]
+	for i in range(draft_buttons.size()):
+		var button: Button = draft_buttons[i]
+		if i >= current_draft_choices.size():
+			button.visible = false
+			continue
+
+		button.visible = true
+		var passive: Dictionary = current_draft_choices[i]
+		button.text = "%s %s\n%s\n%s" % [
+			passive.get("icon", "✦"),
+			passive.get("title", "Пассивка"),
+			RunState.get_slot_label(slot_id),
+			passive.get("description", "")
+		]
+
+
+func _show_level_ability_draft(level: int) -> void:
+	current_draft_mode = "level_ability"
+	_prepare_draft_layer(true)
+	current_draft_choices = _build_level_ability_choices()
+	draft_title_label.text = "Созвучие: уровень %d. Выбери способность" % level
 
 	for i in range(draft_buttons.size()):
 		var button: Button = draft_buttons[i]
@@ -164,33 +211,47 @@ func _show_draft() -> void:
 			continue
 
 		button.visible = true
-		var loadout: Dictionary = current_draft_choices[i]
-		var lines: Array[String] = [
-			String(loadout.get("title", "Путь")),
-			String(loadout.get("subtitle", ""))
+		var ability: Dictionary = current_draft_choices[i]
+		var slot_id := String(ability.get("slot", "sight"))
+		button.text = "%s\n%s | %s | %s\n%s" % [
+			RunState.get_slot_label(slot_id),
+			ability.get("title", "Способность"),
+			ability.get("rarity", "Common"),
+			_format_ability_cost_text(ability),
+			ability.get("description", "")
 		]
-		for ability_id_variant in Array(loadout.get("abilities", [])):
+
+
+func _build_level_ability_choices() -> Array:
+	var choices: Array = []
+	for ability_id_variant in RunState.ABILITY_DEFS.keys():
+		var ability_id := String(ability_id_variant)
+		if deck_manager.run_state.learned_ability_ids.has(ability_id):
+			continue
+		var data: Dictionary = deck_manager.run_state.get_resolved_ability(ability_id)
+		data["ability_id"] = ability_id
+		choices.append(data)
+	if choices.is_empty():
+		for ability_id_variant in RunState.ABILITY_DEFS.keys():
 			var ability_id := String(ability_id_variant)
-			var data: Dictionary = RunState.ABILITY_DEFS.get(ability_id, {})
-			var slot_id := String(data.get("slot", "sight"))
-			lines.append("%s: %s" % [RunState.get_slot_short_label(slot_id), data.get("title", ability_id)])
-		button.text = "\n".join(lines)
+			var data: Dictionary = deck_manager.run_state.get_resolved_ability(ability_id)
+			data["ability_id"] = ability_id
+			choices.append(data)
+	choices.shuffle()
+	return choices.slice(0, min(3, choices.size()))
 
 
-func _start_game(selected_choice_index: int) -> void:
+func _start_game() -> void:
 	current_run_modifiers = meta_progress.get_run_modifiers()
 	run_controller = RunControllerScript.new()
 	run_controller.start_run(current_run_modifiers)
 	meta_progress.register_run_started()
 
-	var selected_choice: Dictionary = current_draft_choices[selected_choice_index]
 	current_run_abilities.clear()
-	for ability_id_variant in Array(selected_choice.get("abilities", [])):
-		current_run_abilities.append(String(ability_id_variant))
 
 	last_shelter_notice = ""
 	current_room_definition.clear()
-	deck_manager.initialize_run(current_run_abilities, current_run_modifiers)
+	deck_manager.initialize_run(current_run_abilities, current_run_modifiers, selected_seal_passive_ids)
 	_show_map_screen("Башня открыла несколько путей. Выбери первый зал.")
 
 
@@ -209,6 +270,7 @@ func _show_map_screen(info_text: String = "") -> void:
 	pause_layer.visible = false
 	map_layer.visible = true
 	map_layer.set_map_state(run_controller.get_map_state(), deck_manager.run_state, info_text)
+	_apply_loaded_fonts_to_tree(map_layer)
 	_update_finish_room_button()
 
 
@@ -382,7 +444,7 @@ func _update_shelter_ui(info_text: String = "") -> void:
 		button.disabled = not meta_progress.can_purchase(upgrade_id)
 
 	if info_text == "":
-		shelter_info_label.text = "Убежище теперь держит каркас мета-прогрессии: Память, Ритм, Мастерство и Печати уже заведены как постоянные ветви. Реликвии пока не копятся между забегами, но run-система уже умеет их выдавать."
+		shelter_info_label.text = "Убежище теперь держит каркас мета-прогрессии: Память, Ритм, Мастерство и Пути уже заведены как постоянные ветви. Реликвии пока не копятся между забегами, но run-система уже умеет их выдавать."
 	else:
 		shelter_info_label.text = info_text
 
@@ -414,7 +476,7 @@ func _calculate_consolation_memory(summary: Dictionary) -> int:
 
 func _calculate_abandon_penalty() -> Dictionary:
 	var percent := int(current_room_definition.get("abandon_penalty_percent", 0))
-	var current_shards := deck_manager.run_state.memory_shards
+	var current_shards: int = deck_manager.run_state.memory_shards
 	var lost_shards := 0
 	if percent > 0 and current_shards > 0:
 		lost_shards = max(1, int(ceil(float(current_shards) * float(percent) / 100.0)))
@@ -486,7 +548,24 @@ func _on_draft_button_pressed(index: int) -> void:
 		return
 
 	AudioDirector.play_sfx("button")
-	_start_game(index)
+	match current_draft_mode:
+		"seal_passive":
+			var passive: Dictionary = current_draft_choices[index]
+			selected_seal_passive_ids.append(String(passive.get("passive_id", "")))
+			current_seal_draft_index += 1
+			if current_seal_draft_index < RunState.SLOT_ORDER.size():
+				_show_next_seal_passive_draft()
+				return
+			_start_game()
+		"level_ability":
+			var ability: Dictionary = current_draft_choices[index]
+			var ability_id := String(ability.get("ability_id", ""))
+			if ability_id != "":
+				deck_manager.run_state.learn_ability(ability_id)
+				deck_manager.update_ui("Созвучие открыло новую способность: %s." % ability.get("title", ability_id))
+			draft_layer.visible = false
+			deck_manager.set_round_paused(false)
+			_update_finish_room_button()
 
 
 func _on_reward_button_pressed(index: int) -> void:
@@ -498,6 +577,25 @@ func _on_reward_button_pressed(index: int) -> void:
 	reward_layer.visible = false
 	current_reward_choices.clear()
 	_show_map_screen("Дар принят. Выбери следующий зал на карте башни.")
+
+
+func _format_ability_cost_text(data: Dictionary) -> String:
+	var cost := int(data.get("cost", 1))
+	var base_cost := int(data.get("base_cost", cost))
+	var cost_discount := int(data.get("cost_discount", 0))
+	var raw_cost_discount := int(data.get("raw_cost_discount", 0))
+	if cost_discount > 0:
+		return "%d→%d зар." % [base_cost, cost]
+	if raw_cost_discount > 0:
+		return "%d зар. мин." % cost
+	return "%d зар." % cost
+
+
+func _on_consonance_leveled(level: int) -> void:
+	if not deck_manager.round_active:
+		return
+	deck_manager.set_round_paused(true)
+	_show_level_ability_draft(level)
 
 
 func _on_retry_button_pressed() -> void:
@@ -643,6 +741,154 @@ func _apply_layer_background(layer: CanvasLayer, background_key: String) -> void
 	texture_rect.visible = true
 	if color_background != null:
 		color_background.visible = false
+
+
+func _apply_main_menu_assets() -> void:
+	var menu_panel := menu_layer.get_node_or_null("MenuPanel") as Control
+	if menu_panel == null:
+		return
+
+	var panel_texture: Texture2D = VisualCatalogScript.get_ui_texture("menu_panel")
+	var panel_texture_rect := menu_panel.get_node_or_null("AssetPanelBackground") as TextureRect
+	if panel_texture_rect == null:
+		panel_texture_rect = TextureRect.new()
+		panel_texture_rect.name = "AssetPanelBackground"
+		panel_texture_rect.anchor_right = 1.0
+		panel_texture_rect.anchor_bottom = 1.0
+		panel_texture_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		panel_texture_rect.stretch_mode = TextureRect.STRETCH_SCALE
+		menu_panel.add_child(panel_texture_rect)
+		menu_panel.move_child(panel_texture_rect, 0)
+
+	panel_texture_rect.texture = panel_texture
+	panel_texture_rect.visible = panel_texture != null
+	if panel_texture != null:
+		menu_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	else:
+		menu_panel.remove_theme_stylebox_override("panel")
+
+	var title_label := menu_panel.get_node_or_null("TitleLabel") as Label
+	var subtitle_label := menu_panel.get_node_or_null("SubtitleLabel") as Label
+	_apply_menu_logo_asset(menu_panel, title_label)
+	if title_label != null:
+		title_label.visible = VisualCatalogScript.get_ui_texture("menu_logo") == null
+	if subtitle_label != null:
+		subtitle_label.visible = true
+
+	_apply_menu_button_asset(menu_panel.get_node_or_null("StartButton") as Button)
+	_apply_menu_button_asset(menu_panel.get_node_or_null("ExitButton") as Button)
+
+
+func _apply_menu_logo_asset(menu_panel: Control, title_label: Label) -> void:
+	var logo_texture: Texture2D = VisualCatalogScript.get_ui_texture("menu_logo")
+	var logo_rect := menu_panel.get_node_or_null("AssetMenuLogo") as TextureRect
+	if logo_rect == null:
+		logo_rect = TextureRect.new()
+		logo_rect.name = "AssetMenuLogo"
+		logo_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		logo_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		menu_panel.add_child(logo_rect)
+
+	if title_label != null:
+		logo_rect.position = title_label.position
+		logo_rect.size = title_label.size
+
+	logo_rect.texture = logo_texture
+	logo_rect.visible = logo_texture != null
+
+
+func _apply_menu_button_asset(button: Button) -> void:
+	if button == null:
+		return
+
+	var normal_texture: Texture2D = VisualCatalogScript.get_ui_texture("menu_button_normal")
+	if normal_texture == null:
+		return
+
+	var hover_texture: Texture2D = VisualCatalogScript.get_ui_texture("menu_button_hover")
+	var pressed_texture: Texture2D = VisualCatalogScript.get_ui_texture("menu_button_pressed")
+	var disabled_texture: Texture2D = VisualCatalogScript.get_ui_texture("menu_button_disabled")
+	button.custom_minimum_size = MENU_BUTTON_SIZE
+	button.size = MENU_BUTTON_SIZE
+	button.add_theme_stylebox_override("normal", _make_texture_stylebox(normal_texture, true))
+	button.add_theme_stylebox_override("hover", _make_texture_stylebox(hover_texture if hover_texture != null else normal_texture, true))
+	button.add_theme_stylebox_override("pressed", _make_texture_stylebox(pressed_texture if pressed_texture != null else normal_texture, true))
+	button.add_theme_stylebox_override("disabled", _make_texture_stylebox(disabled_texture if disabled_texture != null else normal_texture, true))
+	button.add_theme_color_override("font_color", Color(0.96, 0.92, 0.82, 1.0))
+	button.add_theme_color_override("font_hover_color", Color(1.0, 0.96, 0.86, 1.0))
+	button.add_theme_color_override("font_pressed_color", Color(0.88, 0.82, 0.70, 1.0))
+
+
+func _make_texture_stylebox(texture: Texture2D, crop_visible_region: bool = false) -> StyleBoxTexture:
+	var stylebox := StyleBoxTexture.new()
+	stylebox.texture = texture
+	if crop_visible_region:
+		var visible_region := _get_visible_texture_region(texture)
+		if visible_region.size.x > 0.0 and visible_region.size.y > 0.0:
+			stylebox.region_rect = visible_region
+	return stylebox
+
+
+func _get_visible_texture_region(texture: Texture2D) -> Rect2:
+	var image := texture.get_image()
+	if image == null:
+		return Rect2()
+
+	var width := image.get_width()
+	var height := image.get_height()
+	var min_x := width
+	var min_y := height
+	var max_x := -1
+	var max_y := -1
+
+	for y in range(height):
+		for x in range(width):
+			if image.get_pixel(x, y).a <= 0.02:
+				continue
+			min_x = min(min_x, x)
+			min_y = min(min_y, y)
+			max_x = max(max_x, x)
+			max_y = max(max_y, y)
+
+	if max_x < min_x or max_y < min_y:
+		return Rect2()
+
+	return Rect2(
+		Vector2(float(min_x), float(min_y)),
+		Vector2(float(max_x - min_x + 1), float(max_y - min_y + 1))
+	)
+
+
+func _load_font_assets() -> void:
+	main_font_asset = VisualCatalogScript.get_font("main")
+	title_font_asset = VisualCatalogScript.get_font("title")
+
+
+func _apply_loaded_fonts_to_tree(root: Node) -> void:
+	if main_font_asset == null and title_font_asset == null:
+		return
+
+	if root is Control:
+		_apply_loaded_font_to_control(root as Control)
+
+	for child in root.get_children():
+		_apply_loaded_fonts_to_tree(child)
+
+
+func _apply_loaded_font_to_control(control: Control) -> void:
+	var selected_font := main_font_asset
+	if _uses_title_font(control) and title_font_asset != null:
+		selected_font = title_font_asset
+
+	if selected_font != null:
+		control.add_theme_font_override("font", selected_font)
+
+
+func _uses_title_font(control: Control) -> bool:
+	var node_name := String(control.name).to_lower()
+	if node_name.contains("subtitle") or node_name.contains("description"):
+		return false
+	return node_name.contains("title") or node_name.contains("roomlabel")
 
 
 func _apply_gameplay_background(background_key: String) -> void:

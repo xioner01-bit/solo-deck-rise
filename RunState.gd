@@ -2,18 +2,20 @@ extends RefCounted
 class_name RunState
 
 const FOUNDATION_STEP := 5
+const BASE_MAX_CONSONANCE_LEVEL := 10
+const CONSONANCE_LEVEL_CAPS := [40, 65, 95, 130, 170, 215, 265, 320, 380]
 const SLOT_ORDER := ["sight", "order", "will"]
 const SLOT_DEFS := {
 	"sight": {
-		"title": "Печать Взора",
+		"title": "Путь Взора",
 		"short": "Взор"
 	},
 	"order": {
-		"title": "Печать Порядка",
+		"title": "Путь Порядка",
 		"short": "Порядок"
 	},
 	"will": {
-		"title": "Печать Воли",
+		"title": "Путь Воли",
 		"short": "Воля"
 	}
 }
@@ -119,6 +121,50 @@ const ABILITY_DEFS := {
 		"slot": "sight",
 		"cost": 5,
 		"description": "На 15 секунд открывает все скрытые карты стола и stock."
+	}
+}
+const SEAL_PASSIVE_DEFS := {
+	"sight_memory": {
+		"title": "Память Скрытых Карт",
+		"slot": "sight",
+		"icon": "◐",
+		"description": "Открытие скрытых карт даёт больше Созвучия. Хороший старт для внимательной игры через reveal.",
+		"effect": {"reveal_consonance_bonus": 2}
+	},
+	"sight_resonance": {
+		"title": "Внутренний Слух",
+		"slot": "sight",
+		"icon": "◇",
+		"description": "Всё получаемое Созвучие быстрее заполняет уровень забега.",
+		"effect": {"consonance_xp_percent": 20}
+	},
+	"order_foundation": {
+		"title": "Ритм Оснований",
+		"slot": "order",
+		"icon": "▥",
+		"description": "Карты в foundation дают больше Созвучия. Ускоряет прогресс через чистую сборку мастей.",
+		"effect": {"foundation_consonance_bonus": 2}
+	},
+	"order_columns": {
+		"title": "Строй Колонн",
+		"slot": "order",
+		"icon": "▤",
+		"description": "Перестройка tableau даёт больше Созвучия и немного быстрее качает уровень забега.",
+		"effect": {"tableau_consonance_bonus": 1, "consonance_xp_percent": 10}
+	},
+	"will_depth": {
+		"title": "Глубокая Воля",
+		"slot": "will",
+		"icon": "✦",
+		"description": "Максимальный уровень Созвучия в забеге выше. Позволяет собрать больше способностей.",
+		"effect": {"max_consonance_level_bonus": 2}
+	},
+	"will_ward": {
+		"title": "Обет Непрерывности",
+		"slot": "will",
+		"icon": "◆",
+		"description": "Лимит Тумана выше во всех комнатах. Даёт больше времени на развитие билда.",
+		"effect": {"fog_limit_bonus": 8}
 	}
 }
 const STARTING_LOADOUTS := [
@@ -252,7 +298,7 @@ const BOON_DEFS := {
 		"effect": {"target_consonance_bonus": -6, "reveal_consonance_bonus": 1}
 	},
 	"silent_deck": {
-		"title": "Печать Безмолвной Колоды",
+		"title": "Путь Безмолвной Колоды",
 		"rarity": "Legendary",
 		"house": "hearts",
 		"description": "Первый recycle stock в каждой комнате почти не поднимает Туман.",
@@ -262,7 +308,7 @@ const BOON_DEFS := {
 		"title": "Зов Трона",
 		"rarity": "Legendary",
 		"house": "spades",
-		"description": "Foundation даёт больше зарядов и делает печати дешевле.",
+		"description": "Foundation даёт больше зарядов и делает способности путей дешевле.",
 		"effect": {"foundation_charge_bonus": 1, "ability_cost_discount": 1}
 	},
 	"perfect_layout": {
@@ -276,7 +322,7 @@ const BOON_DEFS := {
 		"title": "Эхо Узора",
 		"rarity": "Legendary",
 		"house": "clubs",
-		"description": "Печати усиливаются, а комнаты терпимее к Туману.",
+		"description": "Пути усиливаются, а комнаты терпимее к Туману.",
 		"effect": {"ability_cost_discount": 1, "fog_limit_bonus": 6}
 	}
 }
@@ -293,7 +339,7 @@ const RELIC_DEFS := {
 	},
 	"velvet_sheath": {
 		"title": "Бархатные Ножны",
-		"description": "Печати обходятся дешевле и заряжаются быстрее.",
+		"description": "Способности путей обходятся дешевле и заряжаются быстрее.",
 		"effect": {"ability_cost_discount": 1, "foundation_charge_bonus": 1}
 	},
 	"glass_archive": {
@@ -313,9 +359,14 @@ var ability_charges := 0
 var score := 0
 var gold := 0
 var memory_shards := 0
+var consonance_level := 1
+var consonance_xp := 0
+var max_consonance_level := BASE_MAX_CONSONANCE_LEVEL
 var moves := 0
 var elapsed_seconds := 0.0
 var selected_abilities: Array[String] = []
+var learned_ability_ids: Array[String] = []
+var selected_seal_passive_ids: Array[String] = []
 var golden_rush_remaining := 0
 var next_draw_count_override := 0
 var last_used_ability_id := ""
@@ -340,6 +391,18 @@ static func build_starting_loadouts() -> Array:
 	return loadouts
 
 
+static func build_seal_passive_choices(slot_id: String) -> Array:
+	var choices: Array = []
+	for passive_id_variant in SEAL_PASSIVE_DEFS.keys():
+		var passive_id := String(passive_id_variant)
+		var data: Dictionary = SEAL_PASSIVE_DEFS[passive_id]
+		if String(data.get("slot", "")) == slot_id:
+			var choice := data.duplicate(true)
+			choice["passive_id"] = passive_id
+			choices.append(choice)
+	return choices
+
+
 static func get_slot_label(slot_id: String) -> String:
 	return String(SLOT_DEFS.get(slot_id, SLOT_DEFS["sight"]).get("title", slot_id))
 
@@ -352,15 +415,20 @@ static func get_house_label(house_id: String) -> String:
 	return String(HOUSE_DEFS.get(house_id, HOUSE_DEFS["hearts"]).get("title", house_id))
 
 
-func reset_for_new_round(selected_ability_ids: Array[String], run_modifiers: Dictionary = {}) -> void:
+func reset_for_new_round(selected_ability_ids: Array[String], run_modifiers: Dictionary = {}, seal_passive_ids: Array[String] = []) -> void:
 	foundation_cards_played = 0
 	ability_charges = int(run_modifiers.get("starting_charges", 0))
 	score = 0
 	gold = int(run_modifiers.get("starting_gold", 0))
 	memory_shards = 0
+	consonance_level = 1
+	consonance_xp = 0
+	max_consonance_level = BASE_MAX_CONSONANCE_LEVEL
 	moves = 0
 	elapsed_seconds = 0.0
 	selected_abilities = selected_ability_ids.duplicate()
+	learned_ability_ids = selected_ability_ids.duplicate()
+	selected_seal_passive_ids = seal_passive_ids.duplicate()
 	golden_rush_remaining = 0
 	next_draw_count_override = 0
 	last_used_ability_id = ""
@@ -378,6 +446,10 @@ func reset_for_new_round(selected_ability_ids: Array[String], run_modifiers: Dic
 
 	if int(run_modifiers.get("ability_cost_discount", 0)) > 0:
 		passive_modifiers["ability_cost_discount"] = int(run_modifiers.get("ability_cost_discount", 0))
+
+	for passive_id in selected_seal_passive_ids:
+		add_seal_passive(passive_id)
+	max_consonance_level = BASE_MAX_CONSONANCE_LEVEL + int(passive_modifiers.get("max_consonance_level_bonus", 0))
 
 
 func register_foundation_cards(count: int) -> Dictionary:
@@ -429,6 +501,46 @@ func add_memory_shards(amount: int) -> void:
 	memory_shards = max(0, memory_shards + amount)
 
 
+func register_consonance_gain(amount: int) -> Dictionary:
+	var result := {
+		"xp_gained": 0,
+		"levels_gained": 0,
+		"level": consonance_level,
+		"cap": get_consonance_level_cap(),
+		"reached_max": consonance_level >= max_consonance_level
+	}
+	if amount <= 0 or consonance_level >= max_consonance_level:
+		return result
+
+	var percent_bonus := int(passive_modifiers.get("consonance_xp_percent", 0))
+	var xp_gained := int(ceil(float(amount) * (100.0 + float(percent_bonus)) / 100.0))
+	consonance_xp += xp_gained
+	result["xp_gained"] = xp_gained
+
+	while consonance_level < max_consonance_level:
+		var cap := get_consonance_level_cap()
+		if consonance_xp < cap:
+			break
+		consonance_xp -= cap
+		consonance_level += 1
+		result["levels_gained"] = int(result["levels_gained"]) + 1
+
+	if consonance_level >= max_consonance_level:
+		consonance_xp = 0
+
+	result["level"] = consonance_level
+	result["cap"] = get_consonance_level_cap()
+	result["reached_max"] = consonance_level >= max_consonance_level
+	return result
+
+
+func get_consonance_level_cap() -> int:
+	if consonance_level >= max_consonance_level:
+		return 0
+	var cap_index: int = clamp(consonance_level - 1, 0, CONSONANCE_LEVEL_CAPS.size() - 1)
+	return int(CONSONANCE_LEVEL_CAPS[cap_index])
+
+
 func spend_charges(amount: int) -> bool:
 	if ability_charges < amount:
 		return false
@@ -462,9 +574,15 @@ func get_resolved_ability(ability_id: String) -> Dictionary:
 	var data: Dictionary = base_data.duplicate(true)
 	var slot_id := String(data.get("slot", "sight"))
 	var slot_level := int(slot_upgrades.get(slot_id, 0))
-	var cost_discount := int(passive_modifiers.get("ability_cost_discount", 0))
-	var resolved_cost: int = max(1, int(data.get("cost", 1)) - cost_discount - int(floor(float(slot_level) / 2.0)))
+	var base_cost := int(data.get("cost", 1))
+	var passive_cost_discount := int(passive_modifiers.get("ability_cost_discount", 0))
+	var slot_cost_discount := int(floor(float(slot_level) / 2.0))
+	var raw_cost_discount := passive_cost_discount + slot_cost_discount
+	var resolved_cost: int = max(1, base_cost - raw_cost_discount)
+	data["base_cost"] = base_cost
 	data["cost"] = resolved_cost
+	data["cost_discount"] = base_cost - resolved_cost
+	data["raw_cost_discount"] = raw_cost_discount
 	if slot_level > 0:
 		data["title"] = "%s +%d" % [data.get("title", "Ability"), slot_level]
 	return data
@@ -494,6 +612,14 @@ func replace_ability_in_slot(slot_id: String, ability_id: String) -> bool:
 	return true
 
 
+func learn_ability(ability_id: String) -> bool:
+	if not ABILITY_DEFS.has(ability_id):
+		return false
+	if not learned_ability_ids.has(ability_id):
+		learned_ability_ids.append(ability_id)
+	return replace_ability_in_slot(get_slot_for_ability(ability_id), ability_id)
+
+
 func upgrade_slot(slot_id: String) -> void:
 	slot_upgrades[slot_id] = int(slot_upgrades.get(slot_id, 0)) + 1
 
@@ -506,6 +632,15 @@ func add_boon(boon_id: String) -> bool:
 
 	active_boon_ids.append(boon_id)
 	_apply_effects(Dictionary(BOON_DEFS[boon_id]).get("effect", {}))
+	return true
+
+
+func add_seal_passive(passive_id: String) -> bool:
+	if not SEAL_PASSIVE_DEFS.has(passive_id):
+		return false
+	if not selected_seal_passive_ids.has(passive_id):
+		selected_seal_passive_ids.append(passive_id)
+	_apply_effects(Dictionary(SEAL_PASSIVE_DEFS[passive_id]).get("effect", {}))
 	return true
 
 
@@ -557,9 +692,14 @@ func serialize() -> Dictionary:
 		"score": score,
 		"gold": gold,
 		"memory_shards": memory_shards,
+		"consonance_level": consonance_level,
+		"consonance_xp": consonance_xp,
+		"max_consonance_level": max_consonance_level,
 		"moves": moves,
 		"elapsed_seconds": elapsed_seconds,
 		"selected_abilities": selected_abilities.duplicate(),
+		"learned_ability_ids": learned_ability_ids.duplicate(),
+		"selected_seal_passive_ids": selected_seal_passive_ids.duplicate(),
 		"golden_rush_remaining": golden_rush_remaining,
 		"next_draw_count_override": next_draw_count_override,
 		"last_used_ability_id": last_used_ability_id,
@@ -579,9 +719,14 @@ func deserialize(data: Dictionary) -> void:
 	score = int(data.get("score", 0))
 	gold = int(data.get("gold", 0))
 	memory_shards = int(data.get("memory_shards", 0))
+	consonance_level = int(data.get("consonance_level", 1))
+	consonance_xp = int(data.get("consonance_xp", 0))
+	max_consonance_level = int(data.get("max_consonance_level", BASE_MAX_CONSONANCE_LEVEL))
 	moves = int(data.get("moves", 0))
 	elapsed_seconds = float(data.get("elapsed_seconds", 0.0))
 	selected_abilities = Array(data.get("selected_abilities", [])).duplicate()
+	learned_ability_ids = Array(data.get("learned_ability_ids", selected_abilities)).duplicate()
+	selected_seal_passive_ids = Array(data.get("selected_seal_passive_ids", [])).duplicate()
 	golden_rush_remaining = int(data.get("golden_rush_remaining", 0))
 	next_draw_count_override = int(data.get("next_draw_count_override", 0))
 	last_used_ability_id = String(data.get("last_used_ability_id", ""))

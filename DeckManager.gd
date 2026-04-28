@@ -3,12 +3,14 @@ class_name DeckManager
 
 signal round_won(summary)
 signal round_lost(summary)
+signal consonance_leveled(level: int)
 
 const DEFAULT_DRAW_COUNT := 3
 const MAX_HISTORY := 64
 const RunState = preload("res://RunState.gd")
 const SolitaireRules = preload("res://SolitaireRules.gd")
 const RoomControllerScript = preload("res://RoomController.gd")
+const VisualCatalogScript = preload("res://VisualCatalog.gd")
 
 @export var card_scene: PackedScene
 @export var piles_node: Node2D
@@ -62,6 +64,10 @@ var fog_label: Label
 var consonance_bar: ProgressBar
 var fog_bar: ProgressBar
 var ability_buttons: Array[Button] = []
+var path_passive_label: Label
+var learned_ability_bar: HBoxContainer
+var ability_popup_panel: PanelContainer
+var ability_popup_label: Label
 
 
 func _ready() -> void:
@@ -106,7 +112,7 @@ func generate_draft_choices() -> Array[String]:
 	return ids.slice(0, min(3, ids.size()))
 
 
-func initialize_run(selected_ability_ids: Array[String], run_modifiers: Dictionary = {}) -> void:
+func initialize_run(selected_ability_ids: Array[String], run_modifiers: Dictionary = {}, seal_passive_ids: Array[String] = []) -> void:
 	bind_ui_nodes()
 	if ability_buttons.is_empty():
 		connect_ui()
@@ -126,9 +132,7 @@ func initialize_run(selected_ability_ids: Array[String], run_modifiers: Dictiona
 
 	run_state = RunState.new()
 	var resolved_abilities := selected_ability_ids.duplicate()
-	if resolved_abilities.is_empty():
-		resolved_abilities = generate_draft_choices()
-	run_state.reset_for_new_round(resolved_abilities, run_modifiers)
+	run_state.reset_for_new_round(resolved_abilities, run_modifiers, seal_passive_ids)
 	update_ui("Поход начат. Выбери зал на карте башни.")
 
 
@@ -276,6 +280,47 @@ func bind_ui_nodes() -> void:
 		consonance_bar = get_node_or_null("../HudLayer/TopPanel/ConsonanceBar")
 	if fog_bar == null:
 		fog_bar = get_node_or_null("../HudLayer/TopPanel/FogBar")
+	_ensure_learned_ability_ui()
+
+
+func _ensure_learned_ability_ui() -> void:
+	var bottom_panel := get_node_or_null("../HudLayer/BottomPanel") as Control
+	if bottom_panel == null:
+		return
+
+	if learned_ability_bar == null:
+		learned_ability_bar = bottom_panel.get_node_or_null("LearnedAbilityBar") as HBoxContainer
+	if path_passive_label == null:
+		path_passive_label = bottom_panel.get_node_or_null("PathPassiveLabel") as Label
+	if learned_ability_bar == null:
+		learned_ability_bar = HBoxContainer.new()
+		learned_ability_bar.name = "LearnedAbilityBar"
+		learned_ability_bar.position = Vector2(136.0, 172.0)
+		learned_ability_bar.size = Vector2(884.0, 38.0)
+		learned_ability_bar.add_theme_constant_override("separation", 6)
+		bottom_panel.add_child(learned_ability_bar)
+
+	if ability_popup_panel == null:
+		ability_popup_panel = bottom_panel.get_node_or_null("AbilityDescriptionPopup") as PanelContainer
+	if ability_popup_panel == null:
+		ability_popup_panel = PanelContainer.new()
+		ability_popup_panel.name = "AbilityDescriptionPopup"
+		ability_popup_panel.visible = false
+		ability_popup_panel.position = Vector2(18.0, -132.0)
+		ability_popup_panel.size = Vector2(1020.0, 112.0)
+		bottom_panel.add_child(ability_popup_panel)
+
+		ability_popup_label = Label.new()
+		ability_popup_label.name = "DescriptionLabel"
+		ability_popup_label.offset_left = 14.0
+		ability_popup_label.offset_top = 10.0
+		ability_popup_label.offset_right = 1006.0
+		ability_popup_label.offset_bottom = 102.0
+		ability_popup_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ability_popup_label.add_theme_font_size_override("font_size", 18)
+		ability_popup_panel.add_child(ability_popup_label)
+	elif ability_popup_label == null:
+		ability_popup_label = ability_popup_panel.get_node_or_null("DescriptionLabel") as Label
 
 
 func clear_existing_cards() -> void:
@@ -407,6 +452,7 @@ func commit_drag(target_pile: Pile) -> void:
 		AudioDirector.play_sfx("foundation")
 		var foundation_result := run_state.register_foundation_cards(moved_count)
 		var room_result: Dictionary = room_controller.register_foundation_cards(moved_count)
+		_register_consonance_xp(room_result)
 		message = "Foundation +%d очков, +%d Благодати, +%d Созвучия, %s." % [
 			foundation_result["score_gained"],
 			foundation_result["gold_gained"],
@@ -418,6 +464,7 @@ func commit_drag(target_pile: Pile) -> void:
 	elif target_pile.pile_type == Pile.PileType.TABLEAU:
 		AudioDirector.play_sfx("card_move")
 		var tableau_result: Dictionary = room_controller.register_tableau_move()
+		_register_consonance_xp(tableau_result)
 		if tableau_result["consonance_gained"] > 0:
 			message = "Узор укреплён: +%d Созвучия." % tableau_result["consonance_gained"]
 
@@ -426,6 +473,7 @@ func commit_drag(target_pile: Pile) -> void:
 		AudioDirector.play_sfx("card_reveal")
 		run_state.add_score(5)
 		var reveal_result: Dictionary = room_controller.register_hidden_reveal()
+		_register_consonance_xp(reveal_result)
 		message += " Открыта новая карта, +%d Созвучия, %s." % [
 			reveal_result["consonance_gained"],
 			_format_fog_delta(int(reveal_result["fog_gained"]))
@@ -783,49 +831,177 @@ func update_ui(message: String = "") -> void:
 		room_label.text = "%s\n%s" % [room_controller.room_title, room_controller.room_description]
 
 	if consonance_label != null:
-		consonance_label.text = "Созвучие: %d / %d" % [room_controller.current_consonance, room_controller.target_consonance]
+		var level_cap := run_state.get_consonance_level_cap()
+		if level_cap <= 0:
+			consonance_label.text = "Созвучие: ур. %d / %d" % [run_state.consonance_level, run_state.max_consonance_level]
+		else:
+			consonance_label.text = "Созвучие: ур. %d  %d / %d" % [
+				run_state.consonance_level,
+				run_state.consonance_xp,
+				level_cap
+			]
 
 	if fog_label != null:
 		fog_label.text = "Туман: %d / %d" % [room_controller.current_fog, room_controller.fog_limit]
 
 	if consonance_bar != null:
-		consonance_bar.max_value = max(1, room_controller.target_consonance)
-		consonance_bar.value = min(room_controller.current_consonance, room_controller.target_consonance)
+		var level_cap := run_state.get_consonance_level_cap()
+		consonance_bar.max_value = max(1, level_cap)
+		consonance_bar.value = min(run_state.consonance_xp, max(1, level_cap))
 
 	if fog_bar != null:
 		fog_bar.max_value = max(1, room_controller.fog_limit)
 		fog_bar.value = min(room_controller.current_fog, room_controller.fog_limit)
 
 	_refresh_ability_buttons()
+	_refresh_path_passives()
+	_refresh_learned_ability_icons()
 
 
 func _refresh_ability_buttons() -> void:
 	for i in range(ability_buttons.size()):
 		var button := ability_buttons[i]
-		if i >= run_state.selected_abilities.size():
-			button.text = "Пустой слот"
+		var slot_id := String(RunState.SLOT_ORDER[i] if i < RunState.SLOT_ORDER.size() else "sight")
+		var ability_id := run_state.get_selected_ability_for_slot(slot_id)
+		if ability_id == "":
+			button.text = "%s\nПуть пуст\nПолучи уровень Созвучия" % RunState.get_slot_short_label(slot_id)
 			button.disabled = true
 			continue
 
-		var ability_id := run_state.selected_abilities[i]
 		var data := run_state.get_resolved_ability(ability_id)
 		var cost := int(data.get("cost", 1))
-		var slot_id := String(data.get("slot", "sight"))
-		button.text = "%s\n%s | %s | %d зар." % [
+		var base_cost := int(data.get("base_cost", cost))
+		var cost_discount := int(data.get("cost_discount", 0))
+		var raw_cost_discount := int(data.get("raw_cost_discount", 0))
+		var cost_text := "%d зар." % cost
+		if cost_discount > 0:
+			cost_text = "%d→%d зар." % [base_cost, cost]
+		elif raw_cost_discount > 0:
+			cost_text = "%d зар. | мин." % cost
+
+		button.text = "%s\n%s | %s | %s" % [
 			RunState.get_slot_short_label(slot_id),
 			data.get("title", "Ability"),
 			data.get("rarity", "Common"),
-			cost
+			cost_text
 		]
-		button.tooltip_text = data.get("description", "")
+		var tooltip := String(data.get("description", ""))
+		if cost_discount > 0:
+			tooltip += "\nСкидка путей: -%d зар." % cost_discount
+		elif raw_cost_discount > 0:
+			tooltip += "\nСкидка путей активна, но цена уже на минимуме 1 заряд."
+		button.tooltip_text = tooltip
 		button.disabled = not round_active or round_paused or run_state.ability_charges < cost
 
 
-func _on_ability_button_pressed(index: int) -> void:
-	if index >= run_state.selected_abilities.size():
+func _refresh_path_passives() -> void:
+	if path_passive_label == null:
 		return
 
-	var ability_id := run_state.selected_abilities[index]
+	var parts: Array[String] = []
+	for passive_id in run_state.selected_seal_passive_ids:
+		var data: Dictionary = RunState.SEAL_PASSIVE_DEFS.get(passive_id, {})
+		if data.is_empty():
+			continue
+		var slot_id := String(data.get("slot", "sight"))
+		parts.append("%s: %s" % [RunState.get_slot_short_label(slot_id), data.get("title", passive_id)])
+	if parts.is_empty():
+		path_passive_label.text = "Пассивки путей: выбери Взор, Порядок и Волю перед забегом."
+		return
+	path_passive_label.text = "Пассивки путей: %s" % "  |  ".join(parts)
+
+
+func _register_consonance_xp(room_result: Dictionary) -> void:
+	var gained := int(room_result.get("consonance_gained", 0))
+	if gained <= 0:
+		return
+
+	var level_result := run_state.register_consonance_gain(gained)
+	if int(level_result.get("levels_gained", 0)) > 0:
+		consonance_leveled.emit(run_state.consonance_level)
+
+
+func _refresh_learned_ability_icons() -> void:
+	if learned_ability_bar == null:
+		return
+
+	for child in learned_ability_bar.get_children():
+		child.queue_free()
+
+	for ability_id in run_state.learned_ability_ids:
+		var data: Dictionary = run_state.get_ability(ability_id)
+		if data.is_empty():
+			continue
+
+		var button := Button.new()
+		button.custom_minimum_size = Vector2(34.0, 30.0)
+		button.text = _get_ability_icon_text(ability_id)
+		button.tooltip_text = "%s\n%s" % [data.get("title", ability_id), data.get("description", "")]
+		var icon_texture := _get_ability_icon_texture(ability_id)
+		if icon_texture != null:
+			button.icon = icon_texture
+			button.expand_icon = true
+			button.text = ""
+		button.pressed.connect(_show_learned_ability_popup.bind(ability_id))
+		learned_ability_bar.add_child(button)
+
+
+func _show_learned_ability_popup(ability_id: String) -> void:
+	if ability_popup_panel == null or ability_popup_label == null:
+		return
+
+	var data: Dictionary = run_state.get_resolved_ability(ability_id)
+	if data.is_empty():
+		return
+	var slot_id := String(data.get("slot", "sight"))
+	ability_popup_label.text = "%s | %s | %s\n%s" % [
+		data.get("title", ability_id),
+		RunState.get_slot_label(slot_id),
+		_format_ability_cost(data),
+		data.get("description", "")
+	]
+	ability_popup_panel.visible = true
+
+
+func _get_ability_icon_texture(ability_id: String) -> Texture2D:
+	var path := "res://assets/art/icons/ability_%s.png" % ability_id
+	return VisualCatalogScript.get_texture(path)
+
+
+func _get_ability_icon_text(ability_id: String) -> String:
+	var slot_id := run_state.get_slot_for_ability(ability_id)
+	match slot_id:
+		"sight":
+			return "◐"
+		"order":
+			return "▥"
+		"will":
+			return "✦"
+		_:
+			return "•"
+
+
+func _format_ability_cost(data: Dictionary) -> String:
+	var cost := int(data.get("cost", 1))
+	var base_cost := int(data.get("base_cost", cost))
+	var cost_discount := int(data.get("cost_discount", 0))
+	var raw_cost_discount := int(data.get("raw_cost_discount", 0))
+	if cost_discount > 0:
+		return "%d→%d зар." % [base_cost, cost]
+	if raw_cost_discount > 0:
+		return "%d зар. мин." % cost
+	return "%d зар." % cost
+
+
+func _on_ability_button_pressed(index: int) -> void:
+	if index < 0 or index >= RunState.SLOT_ORDER.size():
+		return
+
+	var slot_id := String(RunState.SLOT_ORDER[index])
+	var ability_id := run_state.get_selected_ability_for_slot(slot_id)
+	if ability_id == "":
+		return
+
 	use_ability(ability_id)
 
 
@@ -1156,11 +1332,13 @@ func _execute_foundation_move(card: Card, source: Pile, target: Pile, save_histo
 	run_state.register_move(10)
 	var foundation_result := run_state.register_foundation_cards(1)
 	var room_result: Dictionary = room_controller.register_foundation_cards(1)
+	_register_consonance_xp(room_result)
 	var revealed := source.reveal_top_card()
 	if revealed:
 		AudioDirector.play_sfx("card_reveal")
 		run_state.add_score(5)
-		room_controller.register_hidden_reveal()
+		var reveal_result: Dictionary = room_controller.register_hidden_reveal()
+		_register_consonance_xp(reveal_result)
 	foundation_result["room_consonance_gained"] = room_result["consonance_gained"]
 	foundation_result["room_fog_gained"] = room_result["fog_gained"]
 	return foundation_result

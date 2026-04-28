@@ -103,39 +103,56 @@ anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 12.0
-offset_top = -142.0
+offset_top = -240.0
 offset_right = -12.0
 offset_bottom = -12.0
 
-[node name="AbilityLabel" type="Label" parent="BottomPanel"]
+[node name="PathPassiveLabel" type="Label" parent="BottomPanel"]
 offset_left = 18.0
 offset_top = 10.0
-offset_right = 260.0
-offset_bottom = 34.0
-text = "Способности раунда"
+offset_right = 1020.0
+offset_bottom = 40.0
+theme_override_font_sizes/font_size = 17
+text = "Пассивки путей"
+
+[node name="AbilityLabel" type="Label" parent="BottomPanel"]
+offset_left = 18.0
+offset_top = 48.0
+offset_right = 620.0
+offset_bottom = 76.0
+theme_override_font_sizes/font_size = 19
+text = "Активные способности: нажми кнопку, чтобы применить"
 
 [node name="AbilityButton1" type="Button" parent="BottomPanel"]
 anchor_right = 0.333
 offset_left = 18.0
-offset_top = 44.0
+offset_top = 84.0
 offset_right = -12.0
-offset_bottom = 116.0
+offset_bottom = 156.0
 text = "Пустой слот"
 
 [node name="AbilityButton2" type="Button" parent="BottomPanel"]
 anchor_left = 0.333
 anchor_right = 0.666
 offset_left = 6.0
-offset_top = 44.0
+offset_top = 84.0
 offset_right = -6.0
-offset_bottom = 116.0
+offset_bottom = 156.0
 text = "Пустой слот"
 
 [node name="AbilityButton3" type="Button" parent="BottomPanel"]
 anchor_left = 0.666
 anchor_right = 1.0
 offset_left = 12.0
-offset_top = 44.0
+offset_top = 84.0
 offset_right = -18.0
-offset_bottom = 116.0
+offset_bottom = 156.0
 text = "Пустой слот"
+
+[node name="LearnedAbilityLabel" type="Label" parent="BottomPanel"]
+offset_left = 18.0
+offset_top = 174.0
+offset_right = 124.0
+offset_bottom = 204.0
+theme_override_font_sizes/font_size = 17
+text = "Изучено:"

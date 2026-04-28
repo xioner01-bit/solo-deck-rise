@@ -6,7 +6,7 @@ const UPGRADE_DEFS := {
 	"starting_charge": {
 		"title": "Резонансный Пояс",
 		"description": "Каждый уровень даёт +1 стартовый заряд.",
-		"branch": "Печати",
+		"branch": "Пути",
 		"base_cost": 5
 	},
 	"fog_ward": {
@@ -28,9 +28,9 @@ const UPGRADE_DEFS := {
 		"base_cost": 7
 	},
 	"seal_study": {
-		"title": "Школа Печатей",
-		"description": "Каждый уровень делает все печати чуть дешевле.",
-		"branch": "Печати",
+		"title": "Школа Путей",
+		"description": "Каждый уровень делает способности путей чуть дешевле.",
+		"branch": "Пути",
 		"base_cost": 8
 	},
 	"legend_path": {

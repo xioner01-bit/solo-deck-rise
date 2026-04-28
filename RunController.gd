@@ -160,7 +160,7 @@ func get_reward_screen_title(room_definition: Dictionary) -> String:
 		"shrine":
 			return "Дар Дома масти"
 		"workshop":
-			return "Усиление Печати"
+			return "Усиление Пути"
 		"quiet_garden":
 			return "Передышка в Саду Тишины"
 		"treasury":
@@ -375,7 +375,7 @@ func _build_workshop_offers(run_state) -> Array:
 				"kind": "slot_upgrade",
 				"title": "%s +1" % run_state.get_slot_label(slot_id),
 				"subtitle": "Усиление слота",
-				"description": "Снижает цену печати и делает её сильнее в будущих залах.",
+				"description": "Снижает цену способности пути и делает слот сильнее в будущих залах.",
 				"slot_id": slot_id
 			})
 			continue
@@ -396,7 +396,7 @@ func _build_workshop_offers(run_state) -> Array:
 		offers.append({
 			"kind": "ability",
 			"title": ability_data.get("title", chosen_ability_id),
-			"subtitle": "%s | Новая печать" % run_state.get_slot_short_label(slot_id),
+			"subtitle": "%s | Новая способность пути" % run_state.get_slot_short_label(slot_id),
 			"description": ability_data.get("description", ""),
 			"slot_id": slot_id,
 			"ability_id": chosen_ability_id
@@ -529,9 +529,9 @@ func _build_throne_offers() -> Array:
 		},
 		{
 			"kind": "slot_upgrade",
-			"title": "Последняя Печать",
+				"title": "Последний Путь",
 			"subtitle": "Финальная милость",
-			"description": "Усилить Печать Воли перед завершением пути.",
+				"description": "Усилить Путь Воли перед завершением восхождения.",
 			"slot_id": "will"
 		}
 	]
