@@ -158,7 +158,7 @@ func _verify_cost_resolution(failures: Array[String]) -> void:
 			])
 		if int(data.get("base_cost", 0)) != base_cost:
 			failures.append("Ability '%s' did not report base_cost %d." % [ability_id, base_cost])
-
+// ADD 100 HUEV V JOPU
 
 func _verify_effect_catalog(catalog: Dictionary, catalog_name: String, failures: Array[String]) -> void:
 	for item_id_variant in catalog.keys():
